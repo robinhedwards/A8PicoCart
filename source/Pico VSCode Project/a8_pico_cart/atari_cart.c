@@ -1347,9 +1347,11 @@ void __not_in_flash_func(emulate_SDX)(int size) {
 
         if (!(pins & S5_GPIO_MASK) && rd5_high)
         {   // s5 low
-            SET_DATA_MODE_OUT;
-            addr = pins & ADDR_GPIO_MASK;
-            gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr + addr))) << 13);
+			if (pins & RW_GPIO_MASK) {
+            	SET_DATA_MODE_OUT;
+            	addr = pins & ADDR_GPIO_MASK;
+           		gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr + addr))) << 13);
+			}
         }
         else if (!(pins & CCTL_GPIO_MASK))
         {   // CCTL low
