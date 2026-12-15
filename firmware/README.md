@@ -9,6 +9,10 @@ Coming soon....
 Updating welcome.txt When Performing a Factory Reset (@ascrnet)
 
 Don't use the bus all the time; use it only when necessary for the cartridges: (@ascrnet)
+ - Sic
+ - SDX
+ - Diamond express
+ - Blizzard
  - Phoenix
  - Turbosoft
  - Jacart
