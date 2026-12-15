@@ -27,10 +27,12 @@
 #include <stdlib.h>
 
 #include "pico/stdlib.h"
+#include "hardware/clocks.h"
 #include "hardware/sync.h"
 
 #include "ff.h"
 #include "fatfs_disk.h"
+#include "sdx_oss.h"
 
 #define ALL_GPIO_MASK   	0x3FFFFFFF
 #define ADDR_GPIO_MASK  	0x00001FFF
@@ -58,6 +60,8 @@
 #include "osrom.h"
 
 unsigned char cart_ram[128*1024];
+_Static_assert(sizeof(cart_ram) >= SDX_OSS_RAM_SIZE, "SDX/OSS pair must fit in cart_ram");
+static SdxOss sdx_oss_pair;
 unsigned char cart_d5xx[256] = {0};
 char errorBuf[40];
 
@@ -111,6 +115,7 @@ char errorBuf[40];
 #define CART_TYPE_2K				31  // 2k
 #define CART_TYPE_PHOENIX_8K		32	// 8k
 #define CART_TYPE_BLIZZARD_4K		33	// 4k
+#define CART_TYPE_SDX_OSS_PAIR		34
 #define CART_TYPE_ATR				254
 #define CART_TYPE_XEX				255
 
@@ -141,7 +146,8 @@ char *get_filename_ext(char *filename) {
 int is_valid_file(char *filename) {
 	char *ext = get_filename_ext(filename);
 	if (strcasecmp(ext, "CAR") == 0 || strcasecmp(ext, "ROM") == 0
-			|| strcasecmp(ext, "XEX") == 0 || strcasecmp(ext, "ATR") == 0)
+			|| strcasecmp(ext, "XEX") == 0 || strcasecmp(ext, "ATR") == 0
+			|| strcasecmp(ext, "SDX") == 0)
 		return 1;
 	return 0;
 }
@@ -386,6 +392,68 @@ int write_atr_sector(uint16_t sector, uint8_t page, uint8_t *buf) {
 
 /* CARTRIDGE/XEX HANDLING */
 
+static uint32_t load_pair_car(FIL *file, const char *path, bool primary)
+{
+	if (f_open(file, path, FA_READ) != FR_OK) {
+		strcpy(errorBuf, primary ? "Can't open SDX CAR" : "Can't open OSS CAR");
+		return 0;
+	}
+
+	uint8_t header[16];
+	UINT bytes_read;
+	const UINT size = primary ? SDX_ROM_SIZE : OSS_ROM_SIZE;
+	uint8_t *rom = cart_ram + (primary ? 0 : SDX_ROM_SIZE);
+	uint32_t type = 0;
+	if (f_size(file) == sizeof(header) + size &&
+	    f_read(file, header, sizeof(header), &bytes_read) == FR_OK &&
+	    bytes_read == sizeof(header)) {
+		uint32_t candidate = sdx_oss_car_type(header);
+		bool supported = primary ? candidate == 11 :
+			candidate == 3 || candidate == 15 || candidate == 45;
+		if (supported && f_read(file, rom, size, &bytes_read) == FR_OK &&
+		    bytes_read == size && sdx_oss_checksum_ok(header, rom, size))
+			type = candidate;
+	}
+	f_close(file);
+	if (!type)
+		strcpy(errorBuf, primary ? "Bad 64K SDX CAR (type 11)" : "Bad 16K OSS CAR (type 3/15/45)");
+	return type;
+}
+
+/* The caller owns the FAT mount; this consumes and closes the profile FIL. */
+static int load_sdx_profile(FIL *file, const char *filename)
+{
+	char data[SDX_OSS_PROFILE_MAX + 1];
+	SdxOssProfile profile;
+	UINT bytes_read;
+	FRESULT result = f_read(file, data, sizeof(data), &bytes_read);
+	f_close(file);
+	if (result != FR_OK || !sdx_oss_parse_profile(data, bytes_read, &profile)) {
+		strcpy(errorBuf, "SDX profile needs two .CAR names");
+		return CART_TYPE_NONE;
+	}
+
+	char path[256];
+	const char *slash = strrchr(filename, '/');
+	size_t prefix = slash ? (size_t)(slash + 1 - filename) : 0;
+	if (prefix + strlen(profile.primary) >= sizeof(path) ||
+	    prefix + strlen(profile.secondary) >= sizeof(path)) {
+		strcpy(errorBuf, "SDX profile path too long");
+		return CART_TYPE_NONE;
+	}
+	memcpy(path, filename, prefix);
+	strcpy(path + prefix, profile.primary);
+	if (!load_pair_car(file, path, true))
+		return CART_TYPE_NONE;
+	strcpy(path + prefix, profile.secondary);
+	uint32_t oss_type = load_pair_car(file, path, false);
+	if (!oss_type)
+		return CART_TYPE_NONE;
+
+	sdx_oss_init(&sdx_oss_pair, cart_ram, oss_type);
+	return CART_TYPE_SDX_OSS_PAIR;
+}
+
 int load_file(char *filename) {
 	FATFS FatFs;
 	int cart_type = CART_TYPE_NONE;
@@ -393,18 +461,21 @@ int load_file(char *filename) {
 	unsigned char carFileHeader[16];
 	UINT br, size = 0;
 
-	if (strncasecmp(filename+strlen(filename)-4, ".CAR", 4) == 0)
-		car_file = 1;
-	if (strncasecmp(filename+strlen(filename)-4, ".XEX", 4) == 0)
-		xex_file = 1;
+	const char *ext = get_filename_ext(filename);
+	car_file = strcasecmp(ext, "CAR") == 0;
+	xex_file = strcasecmp(ext, "XEX") == 0;
 
 	if (f_mount(&FatFs, "", 1) != FR_OK) {
 		strcpy(errorBuf, "Can't read flash memory");
-		return 0;
+		goto cleanup;
 	}
 	FIL fil;
 	if (f_open(&fil, filename, FA_READ) != FR_OK) {
 		strcpy(errorBuf, "Can't open file");
+		goto cleanup;
+	}
+	if (strcasecmp(ext, "SDX") == 0) {
+		cart_type = load_sdx_profile(&fil, filename);
 		goto cleanup;
 	}
 
@@ -531,7 +602,7 @@ int load_file(char *filename) {
 closefile:
 	f_close(&fil);
 cleanup:
-	f_mount(0, "", 1);
+	f_mount(0, "", 0);
 
 	return cart_type;
 }
@@ -1204,6 +1275,30 @@ void __not_in_flash_func(emulate_SDX)(int size) {
 	}
 }
 
+static void __no_inline_not_in_flash_func(emulate_sdx_oss)(void)
+{
+	RD4_LOW;
+	RD5_HIGH;
+	uint32_t pins;
+	const uint8_t *lower = sdx_oss_pair.lower;
+	const uint8_t *upper = sdx_oss_pair.upper;
+	while (1) {
+		while (!((pins = gpio_get_all()) & PHI2_GPIO_MASK)) ;
+		if (!(pins & CCTL_GPIO_MASK)) {
+			sdx_oss_cctl(&sdx_oss_pair, pins & 0xff);
+			lower = sdx_oss_pair.lower;
+			upper = sdx_oss_pair.upper;
+			gpio_put(RD5_PIN, lower != NULL);
+		} else if (lower && (pins & (S5_GPIO_MASK | RW_GPIO_MASK)) == RW_GPIO_MASK) {
+			const uint8_t *page = pins & 0x1000 ? upper : lower;
+			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)page[pins & 0xfff] << 13);
+			SET_DATA_MODE_OUT;
+		}
+		while (gpio_get_all() & PHI2_GPIO_MASK) ;
+		SET_DATA_MODE_IN;
+	}
+}
+
 void __not_in_flash_func(emulate_diamond_express)(uint8_t cctlAddr) {
 	// 64k
 	RD5_HIGH;
@@ -1502,6 +1597,7 @@ void emulate_cartridge(int cartType) {
 	else if (cartType == CART_TYPE_SIC_128K) emulate_SIC();
 	else if (cartType == CART_TYPE_SDX_64K) emulate_SDX(64);
 	else if (cartType == CART_TYPE_SDX_128K) emulate_SDX(128);
+	else if (cartType == CART_TYPE_SDX_OSS_PAIR) emulate_sdx_oss();
 	else if (cartType == CART_TYPE_DIAMOND_64K) emulate_diamond_express(0xD0);
 	else if (cartType == CART_TYPE_EXPRESS_64K) emulate_diamond_express(0x70);
 	else if (cartType == CART_TYPE_BLIZZARD_16K) emulate_blizzard();
@@ -1546,27 +1642,30 @@ void __not_in_flash_func(atari_cart_main)()
         {
 			int n = cart_d5xx[0x00];
 			DIR_ENTRY *entry = (DIR_ENTRY *)&cart_ram[0];
+			const char *directory = entry[n].full_path[0] ? entry[n].full_path : curPath;
+			if (strlen(directory) + 1 + strlen(entry[n].filename) >= sizeof(path)) {
+				cartType = CART_TYPE_NONE;
+				cart_d5xx[0x01] = 4;
+				strcpy((char *)&cart_d5xx[0x02], "Path too long");
+				continue;
+			}
+			strcpy(path, directory);
+			strcat(path, "/");
+			strcat(path, entry[n].filename);
 			if (entry[n].isDir)
 			{	// directory
-				strcat(curPath, "/");
-				strcat(curPath, entry[n].filename);
+				strcpy(curPath, path);
 				cart_d5xx[0x01] = 0; // path changed
 			}
 			else
 			{	// file/search result
-				if (entry[n].full_path[0])
-					strcpy(path, entry[n].full_path);	// search result
-				else
-					strcpy(path, curPath); // file in current directory
-				strcat(path, "/");
-				strcat(path, entry[n].filename);
 				if (strcasecmp(get_filename_ext(entry[n].filename), "ATR")==0)
 				{	// ATR
 					cart_d5xx[0x01] = 3;	// ATR
 					cartType = CART_TYPE_ATR;
 				}
 				else
-				{	// ROM,CAR or XEX
+				{	// ROM, CAR, XEX or SDX profile
 					cartType = load_file(path);
 					if (cartType)
 						cart_d5xx[0x01] = (cartType != CART_TYPE_XEX ? 1 : 2);	// file was loaded
