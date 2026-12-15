@@ -38,6 +38,26 @@ cartridge is inserted in an Atari.
 Depending on which PCB you choose the Pico clone may be mounted on the front or back of the PCB. When you insert
 the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT the "1..15" side) is facing upwards (XE) or towards you (XL).
 
+## SpartaDOS X with a piggyback cartridge
+
+To use a 64 KiB SpartaDOS X cartridge (CAR type 11) with a 16 KiB OSS cartridge
+(CAR type 3, 15 or 45), copy both `.CAR` files into the same directory on the
+A8PicoCart. Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR`
+also work). Both CAR headers must have valid checksums.
+
+In that directory, create a plain text file such as `SDXMAC.SDX` with two lines,
+in this order:
+
+```text
+SDX422.CAR
+MAC65.CAR
+```
+
+Select `SDXMAC.SDX` in the A8PicoCart menu. At the SpartaDOS X prompt, type `CAR`
+to enter MAC/65; type `DOS` at the MAC/65 prompt to return. Use an external SIO
+drive for disk access: the A8PicoCart's built-in ATR mode is a separate launch
+mode. The `.CAR` files can still be selected individually from the menu.
+
 ## Purple Pico clones
 
 The firmware is designed for the Purple Pico clones with USB C connector and 16Megs of flash and a single button (BOOTSEL).
