@@ -1182,12 +1182,14 @@ void __not_in_flash_func(emulate_OSS_A)(char is034M) {
 
         if (!(pins & S5_GPIO_MASK) && rd5_high)
         {   // s5 low
-            SET_DATA_MODE_OUT;
-            addr = pins & ADDR_GPIO_MASK;
-			if (addr & 0x1000)
-	            gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)cart_ram[addr|0x2000]) << 13);	// 4k bank #3 always mapped to $Bxxx
-			else
-	            gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(bankPtr+addr))) << 13);
+			if (pins & RW_GPIO_MASK) {
+            	SET_DATA_MODE_OUT;
+            	addr = pins & ADDR_GPIO_MASK;
+				if (addr & 0x1000)
+	        	    gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)cart_ram[addr|0x2000]) << 13);	// 4k bank #3 always mapped to $Bxxx
+				else
+	            	gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(bankPtr+addr))) << 13);
+			}
 		}
         else if (!(pins & CCTL_GPIO_MASK))
         {   // CCTL low
