@@ -1229,18 +1229,22 @@ void __not_in_flash_func(emulate_megacart)(int size) {
 
         if (!(pins & S4_GPIO_MASK) && rd4_high)
 		{	// s4 low
-            SET_DATA_MODE_OUT;
-            addr = pins & ADDR_GPIO_MASK;
-            gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr+addr))) << 13);
+			if (pins & RW_GPIO_MASK) {
+            	SET_DATA_MODE_OUT;
+            	addr = pins & ADDR_GPIO_MASK;
+            	gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr+addr))) << 13);
+			}
 			// wait for phi2 low
 			while (gpio_get_all() & PHI2_GPIO_MASK) ;
 			SET_DATA_MODE_IN;
 		}
         else if (!(pins & S5_GPIO_MASK) && rd5_high)
 		{	// s5 low
-            SET_DATA_MODE_OUT;
-            addr = pins & ADDR_GPIO_MASK;
-            gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr+(addr|0x2000)))) << 13);
+			if (pins & RW_GPIO_MASK) {
+            	SET_DATA_MODE_OUT;
+            	addr = pins & ADDR_GPIO_MASK;
+            	gpio_put_masked(DATA_GPIO_MASK, ((uint32_t)(*(ramPtr+(addr|0x2000)))) << 13);
+			}
 			// wait for phi2 low
 			while (gpio_get_all() & PHI2_GPIO_MASK) ;
 			SET_DATA_MODE_IN;
