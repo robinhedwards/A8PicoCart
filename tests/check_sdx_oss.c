@@ -217,6 +217,7 @@ int main(void)
 {
 	check_williams_64();
 	check_inverted_address_banks(9, 0x70);
+	check_inverted_address_banks(10, 0xd0);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

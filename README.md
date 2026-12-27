@@ -44,8 +44,9 @@ To use a 64 KiB (CAR type 11) or 128 KiB (CAR type 43) SpartaDOS X cartridge
 with a standard 2, 4, 8, or 16 KiB cartridge (CAR types 57, 58, 1, and 2),
 a 16 KiB OSS cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge
 (CAR type 22), copy both `.CAR` files into the same directory on the A8PicoCart.
-64 KiB Williams and Express cartridges (types 8 and 9) work with 64 KiB SDX. The combined
-buffer is 160 KiB, so 128 KiB piggyback images do not fit either primary.
+64 KiB Williams, Express, and Diamond cartridges (types 8, 9, and 10) work
+with 64 KiB SDX. The combined buffer is 160 KiB, so 128 KiB piggyback images
+do not fit either primary.
 Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
 Both CAR headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
