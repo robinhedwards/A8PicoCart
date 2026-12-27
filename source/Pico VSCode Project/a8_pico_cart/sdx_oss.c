@@ -78,7 +78,9 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 {
 	switch (type) {
 	case 3: case 15: case 45: *size = OSS_ROM_SIZE; break;
-	case 8: case 9: case 10: case 11: case 13: case 28: case 34: *size = 64 * 1024; break;
+	case 8: case 9: case 10: case 11: case 13: case 28: case 34: case 50:
+		*size = 64 * 1024;
+		break;
 	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
 	case 12: case 27: case 33: *size = 32 * 1024; break;
 	case 18: *size = 40 * 1024; break;
@@ -164,12 +166,18 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 	case 8:
 	case 22:
 		mapper->address_bank_mask = secondary_type == 22 ? 3 : 7;
+		mapper->address_disable_mask = 8;
 		return;
 	case 9:
 	case 10:
 	case 11:
 		mapper->address_bank_range = secondary_type == 9 ? 0x70 : secondary_type == 10 ? 0xd0 : 0xe0;
 		mapper->address_bank_mask = mapper->address_bank_xor = 7;
+		mapper->address_disable_mask = 8;
+		return;
+	case 50: /* Atari800 access_D5: A4 disables, A3 is ignored. */
+		mapper->address_bank_mask = 7;
+		mapper->address_disable_mask = 0x10;
 		return;
 	default:
 		break;

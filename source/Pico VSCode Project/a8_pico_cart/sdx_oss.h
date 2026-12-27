@@ -51,6 +51,7 @@ typedef struct {
 	uint8_t address_bank_mask;
 	uint8_t address_bank_range;
 	uint8_t address_bank_xor;
+	uint8_t address_disable_mask;
 	uint8_t data_bank_mask;
 	uint8_t secondary_state;
 	uint8_t oss_pages[16];
@@ -86,7 +87,8 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	uint8_t range = address & 0xf0;
 	/* CCTL reaches both cartridges even when the secondary's ROM is hidden. */
 	if (mapper->address_bank_mask && (!mapper->address_bank_range || range == mapper->address_bank_range))
-		mapper->secondary_state = (address ^ mapper->address_bank_xor) & (mapper->address_bank_mask | 8);
+		mapper->secondary_state = (address ^ mapper->address_bank_xor) &
+		                          (mapper->address_bank_mask | mapper->address_disable_mask);
 	if (mapper->disable_on_cctl)
 		mapper->secondary_state = 0x80;
 	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
@@ -127,7 +129,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 		/* The banked secondaries decode the current CCTL access, including
 		 * the access that hands off from SDX. */
 		if (mapper->address_bank_mask) {
-			if (!(mapper->secondary_state & 8)) {
+			if (!(mapper->secondary_state & mapper->address_disable_mask)) {
 				mapper->lower = mapper->oss + 8192 * mapper->secondary_state;
 				mapper->upper = mapper->lower + OSS_PAGE_SIZE;
 				return;

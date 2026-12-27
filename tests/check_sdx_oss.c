@@ -188,6 +188,21 @@ static void check_oss_8k(size_t sdx_size)
 	assert(!mapper.lower && !mapper.upper);
 }
 
+static void check_turbosoft_64(void)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + 65536;
+	sdx_oss_init(&mapper, rom, 65536, 50);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(!mapper.s4 && mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	sdx_oss_cctl(&mapper, 0x0f); /* A3 ignored, A4 clear. */
+	assert(mapper.lower == secondary + 0xe000 && mapper.upper == secondary + 0xf000);
+	sdx_oss_cctl(&mapper, 0x17);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xa4);
+	assert(mapper.lower == secondary + 0x8000);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -379,6 +394,7 @@ int main(void)
 	check_oss_8k(131072);
 	check_one_shot(65536, 46, 4096);
 	check_one_shot(131072, 46, 4096);
+	check_turbosoft_64();
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
