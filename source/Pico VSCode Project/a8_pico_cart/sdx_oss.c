@@ -83,7 +83,7 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 	case 12: case 27: case 33: *size = 32 * 1024; break;
 	case 18: *size = 40 * 1024; break;
 	case 26: case 40: *size = 16 * 1024; break;
-	case 39: *size = STANDARD_8_ROM_SIZE; break;
+	case 39: case 44: *size = STANDARD_8_ROM_SIZE; break;
 	/* Known CAR types that cannot fit alongside either primary. */
 	case 14: case 17: case 29: case 35: case 41: case 43: case 51: case 54:
 		*size = 128 * 1024;
@@ -168,13 +168,18 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 	default:
 		break;
 	}
-	mapper->oss_fixed = oss + (secondary_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
-	if (secondary_type == 15) {
-		const uint8_t pages[] = { 1, 3, OSS_DISABLED, 2 };
+	if (secondary_type == 15 || secondary_type == 44) {
+		/* Atari800 access_D5: OSS 8 KiB shares the M091 address decode
+		 * but has different banks under A0 and A3. */
+		const uint8_t m091_pages[] = { 1, 3, OSS_DISABLED, 2 };
+		const uint8_t oss8_pages[] = { 1, 1, OSS_DISABLED, 0 };
+		const uint8_t *pages = secondary_type == 15 ? m091_pages : oss8_pages;
+		mapper->oss_fixed = oss;
 		for (unsigned address = 0; address < 16; ++address)
 			mapper->oss_pages[address] = pages[(address & 8) / 4 + (address & 1)];
 		return;
 	}
+	mapper->oss_fixed = oss + 3 * OSS_PAGE_SIZE;
 
 	/* Two-chip layouts differ only in the position of banks 3 and 4 in the
 	 * image. Pages 4 and 5 represent simultaneous chip selects; 6 is blank. */

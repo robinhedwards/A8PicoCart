@@ -42,7 +42,8 @@ the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT 
 
 To use a 64 KiB (CAR type 11) or 128 KiB (CAR type 43) SpartaDOS X cartridge
 with a standard 2, 4, 8, or 16 KiB cartridge (CAR types 57, 58, 1, and 2),
-a 16 KiB OSS cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge
+a 16 KiB OSS cartridge (CAR type 3, 15 or 45), an 8 KiB OSS cartridge (type 44),
+or a 32 KiB Williams cartridge
 (CAR type 22), copy both `.CAR` files into the same directory on the A8PicoCart.
 64 KiB Williams, Express, and Diamond cartridges (types 8, 9, and 10) work
 with 64 KiB SDX. The combined buffer is 160 KiB, so 128 KiB piggyback images

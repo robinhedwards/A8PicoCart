@@ -171,6 +171,23 @@ static void check_one_shot(size_t sdx_size, uint32_t type, size_t expected_size)
 	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
 }
 
+static void check_oss_8k(size_t sdx_size)
+{
+	SdxOss mapper;
+	uint8_t *secondary = rom + sdx_size;
+	secondary[0x4000] = 0x5a;
+	sdx_oss_init(&mapper, rom, sdx_size, 44);
+	assert(secondary[0x4000] == 0x5a);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe9);
+	assert(!mapper.s4 && mapper.lower == secondary && mapper.upper == secondary);
+	sdx_oss_cctl(&mapper, 0x81);
+	assert(mapper.lower == secondary + 0x1000 && mapper.upper == secondary);
+	sdx_oss_cctl(&mapper, 0x88);
+	assert(!mapper.lower && !mapper.upper);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -358,6 +375,8 @@ int main(void)
 	check_one_shot(131072, 39, 8192);
 	check_one_shot(65536, 40, 16384);
 	check_one_shot(131072, 40, 16384);
+	check_oss_8k(65536);
+	check_oss_8k(131072);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
