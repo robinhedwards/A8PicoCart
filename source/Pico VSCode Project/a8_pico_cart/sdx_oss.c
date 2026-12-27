@@ -78,7 +78,7 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 {
 	switch (type) {
 	case 3: case 15: case 45: *size = OSS_ROM_SIZE; break;
-	case 8: case 9: case 10: *size = 64 * 1024; break;
+	case 8: case 9: case 10: case 11: *size = 64 * 1024; break;
 	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
 	/* Known CAR types that cannot fit alongside either primary. */
 	case 14: case 17: case 29: case 35: case 41: case 43: case 51: case 54:
@@ -121,14 +121,20 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 		mapper->standard_s5 = oss;
 		return;
 	}
-	/* Atari800 access_D5: Express and Diamond restrict their CCTL range. */
-	if (secondary_type == 8 || secondary_type == 9 || secondary_type == 10 || secondary_type == 22) {
+	/* Atari800 access_D5: only Williams decodes all CCTL addresses. */
+	switch (secondary_type) {
+	case 8:
+	case 22:
 		mapper->address_bank_mask = secondary_type == 22 ? 3 : 7;
-		if (secondary_type == 9 || secondary_type == 10) {
-			mapper->address_bank_range = secondary_type == 9 ? 0x70 : 0xd0;
-			mapper->address_bank_xor = 7;
-		}
 		return;
+	case 9:
+	case 10:
+	case 11:
+		mapper->address_bank_range = secondary_type == 9 ? 0x70 : secondary_type == 10 ? 0xd0 : 0xe0;
+		mapper->address_bank_mask = mapper->address_bank_xor = 7;
+		return;
+	default:
+		break;
 	}
 	mapper->oss_fixed = oss + (secondary_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
 	if (secondary_type == 15) {

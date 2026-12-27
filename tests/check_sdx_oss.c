@@ -48,6 +48,25 @@ static void check_inverted_address_banks(uint32_t type, uint8_t base)
 	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
 }
 
+static void check_stacked_sdx(void)
+{
+	size_t size;
+	assert(sdx_oss_check_secondary(11, 65536, &size) == SDX_SECONDARY_OK);
+	assert(size == 65536);
+	assert(sdx_oss_check_secondary(11, 131072, &size) == SDX_SECONDARY_TOO_LARGE);
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, 65536, 11);
+	sdx_oss_cctl(&mapper, 0xe1);
+	assert(mapper.lower == rom + 0xc000);
+	/* Both CARs see $D5E9, so this disables both ROMs. */
+	sdx_oss_cctl(&mapper, 0xe9);
+	assert(mapper.mode == OSS_VISIBLE && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xd6);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe7);
+	assert(mapper.mode == SDX_VISIBLE && mapper.lower == rom);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -218,6 +237,7 @@ int main(void)
 	check_williams_64();
 	check_inverted_address_banks(9, 0x70);
 	check_inverted_address_banks(10, 0xd0);
+	check_stacked_sdx();
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

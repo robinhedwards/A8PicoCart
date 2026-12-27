@@ -47,6 +47,8 @@ a 16 KiB OSS cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge
 64 KiB Williams, Express, and Diamond cartridges (types 8, 9, and 10) work
 with 64 KiB SDX. The combined buffer is 160 KiB, so 128 KiB piggyback images
 do not fit either primary.
+Two 64 KiB SDX images (type 11) fit, but both decode `$D5Ex`, so the handoff
+also disables the secondary ROM; it cannot be booted this way.
 Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
 Both CAR headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
