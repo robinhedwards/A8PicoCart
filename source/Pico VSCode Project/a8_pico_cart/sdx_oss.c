@@ -82,7 +82,7 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
 	case 12: case 27: case 33: *size = 32 * 1024; break;
 	case 18: *size = 40 * 1024; break;
-	case 26: *size = 16 * 1024; break;
+	case 26: case 40: *size = 16 * 1024; break;
 	case 39: *size = STANDARD_8_ROM_SIZE; break;
 	/* Known CAR types that cannot fit alongside either primary. */
 	case 14: case 17: case 29: case 35: case 41: case 43: case 51: case 54:
@@ -129,6 +129,11 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 	case 39: /* Atari800 access_D5: the first CCTL cycle disables Phoenix. */
 		mapper->disable_on_cctl = true;
 		mapper->standard_s5 = oss;
+		return;
+	case 40: /* Blizzard 16 KiB disables both windows on the first cycle. */
+		mapper->disable_on_cctl = true;
+		mapper->standard_s4 = oss;
+		mapper->standard_s5 = oss + STANDARD_8_ROM_SIZE;
 		return;
 	case 26:
 	case 27:

@@ -356,6 +356,8 @@ int main(void)
 	check_switchable_xegs(65536, 34, 0xe000);
 	check_one_shot(65536, 39, 8192);
 	check_one_shot(131072, 39, 8192);
+	check_one_shot(65536, 40, 16384);
+	check_one_shot(131072, 40, 16384);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
