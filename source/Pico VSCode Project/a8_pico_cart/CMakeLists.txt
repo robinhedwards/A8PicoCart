@@ -1,7 +1,6 @@
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.18)
 
-# initialize the SDK based on PICO_SDK_PATH
-# note: this must happen before project()
+# Locate or fetch the SDK before project() selects the toolchain.
 include(pico_sdk_import.cmake)
 
 project(a8_pico_cart)
