@@ -12,6 +12,7 @@ enum {
 	OSS_ROM_SIZE = 16 * 1024,
 	OSS_PAGE_SIZE = 4 * 1024,
 	STANDARD_8_ROM_SIZE = 8 * 1024,
+	STANDARD_16_ROM_SIZE = 16 * 1024,
 	WILLIAMS_32_ROM_SIZE = 32 * 1024,
 	SDX_OSS_RAM_SIZE = SDX_128_ROM_SIZE + WILLIAMS_32_ROM_SIZE,
 	OSS_DISABLED = 0xff
@@ -31,9 +32,11 @@ typedef enum { SDX_VISIBLE, OSS_VISIBLE, BOTH_HIDDEN } SdxOssMode;
 typedef struct {
 	const uint8_t *rom;
 	const uint8_t *oss;
+	const uint8_t *s4;    /* Full $8000-$9FFF window, when enabled. */
 	const uint8_t *lower;
 	const uint8_t *upper;
 	const uint8_t *oss_fixed;
+	const uint8_t *standard_s4;
 	const uint8_t *standard_s5;
 	SdxOssMode mode;
 	bool sdx_128;
@@ -49,6 +52,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 {
 	uint8_t range = address & 0xf0;
 	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
+		mapper->s4 = NULL;
 		if (!(address & 8)) {
 			mapper->mode = SDX_VISIBLE;
 			unsigned bank = (address ^ 7) & 7;
@@ -66,6 +70,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 
 	if (mapper->mode == OSS_VISIBLE) {
 		if (mapper->standard_s5) {
+			mapper->s4 = mapper->standard_s4;
 			mapper->lower = mapper->standard_s5;
 			mapper->upper = mapper->lower + OSS_PAGE_SIZE;
 			return;

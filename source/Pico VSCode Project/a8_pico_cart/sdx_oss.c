@@ -75,9 +75,14 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_ty
 		.sdx_128 = sdx_size == SDX_128_ROM_SIZE,
 		.williams_32 = oss_type == 22
 	};
-	/* Atari800 MapActiveCart: type 1 is a fixed ROM at $A000-$BFFF. */
+	/* Atari800 MapActiveCart: type 1 maps S5 only, type 2 maps S4 and S5. */
 	if (oss_type == 1) {
 		mapper->standard_s5 = oss;
+		return;
+	}
+	if (oss_type == 2) {
+		mapper->standard_s4 = oss;
+		mapper->standard_s5 = oss + STANDARD_8_ROM_SIZE;
 		return;
 	}
 	if (mapper->williams_32)

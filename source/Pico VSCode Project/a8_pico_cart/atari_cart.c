@@ -412,6 +412,8 @@ static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool pr
 				size = SDX_128_ROM_SIZE;
 		} else if (candidate == 1) {
 			size = STANDARD_8_ROM_SIZE;
+		} else if (candidate == 2) {
+			size = STANDARD_16_ROM_SIZE;
 		} else if (candidate == 3 || candidate == 15 || candidate == 45) {
 			size = OSS_ROM_SIZE;
 		} else if (candidate == 22) {
@@ -1290,18 +1292,26 @@ static void __no_inline_not_in_flash_func(emulate_sdx_oss)(void)
 	RD4_LOW;
 	RD5_HIGH;
 	uint32_t pins;
+	const uint32_t rd4_mask = 1u << RD4_PIN;
+	const uint32_t rd5_mask = 1u << RD5_PIN;
+	const uint8_t *s4 = sdx_oss_pair.s4;
 	const uint8_t *lower = sdx_oss_pair.lower;
 	const uint8_t *upper = sdx_oss_pair.upper;
 	while (1) {
 		while (!((pins = gpio_get_all()) & PHI2_GPIO_MASK)) ;
 		if (!(pins & CCTL_GPIO_MASK)) {
 			sdx_oss_cctl(&sdx_oss_pair, pins & 0xff);
+			s4 = sdx_oss_pair.s4;
 			lower = sdx_oss_pair.lower;
 			upper = sdx_oss_pair.upper;
-			gpio_put(RD5_PIN, lower != NULL);
+			gpio_put_masked(rd4_mask | rd5_mask,
+			                (s4 ? rd4_mask : 0) | (lower ? rd5_mask : 0));
 		} else if (lower && (pins & (S5_GPIO_MASK | RW_GPIO_MASK)) == RW_GPIO_MASK) {
 			const uint8_t *page = pins & 0x1000 ? upper : lower;
 			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)page[pins & 0xfff] << 13);
+			SET_DATA_MODE_OUT;
+		} else if (s4 && (pins & (S4_GPIO_MASK | RW_GPIO_MASK)) == RW_GPIO_MASK) {
+			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)s4[pins & ADDR_GPIO_MASK] << 13);
 			SET_DATA_MODE_OUT;
 		}
 		while (gpio_get_all() & PHI2_GPIO_MASK) ;
