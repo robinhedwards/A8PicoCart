@@ -28,6 +28,10 @@ uint32_t sdx_oss_car_type(const uint8_t header[16]);
 bool sdx_oss_checksum_ok(const uint8_t header[16], const uint8_t *rom, size_t size);
 /* On-disk payload size for a standard secondary, or zero for other types. */
 size_t sdx_oss_standard_rom_size(uint32_t type);
+typedef enum {
+	SDX_SECONDARY_OK, SDX_SECONDARY_UNSUPPORTED, SDX_SECONDARY_TOO_LARGE
+} SdxSecondaryStatus;
+SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_t *size);
 
 typedef enum { SDX_VISIBLE, OSS_VISIBLE, BOTH_HIDDEN } SdxOssMode;
 
@@ -42,7 +46,8 @@ typedef struct {
 	const uint8_t *standard_s5;
 	SdxOssMode mode;
 	bool sdx_128;
-	bool williams_32;
+	uint8_t address_bank_mask;
+	uint8_t secondary_state;
 	uint8_t oss_pages[16];
 } SdxOss;
 
@@ -52,6 +57,10 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */
 static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, uint8_t address)
 {
+	/* CCTL reaches both cartridges even when the secondary's ROM is hidden. */
+	if (mapper->address_bank_mask)
+		mapper->secondary_state = address & (mapper->address_bank_mask | 8);
+
 	uint8_t range = address & 0xf0;
 	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
 		mapper->s4 = NULL;
@@ -79,9 +88,9 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 		}
 		/* The banked secondaries decode the current CCTL access, including
 		 * the access that hands off from SDX. */
-		if (mapper->williams_32) {
-			if (!(address & 8)) {
-				mapper->lower = mapper->oss + 8192 * (address & 3);
+		if (mapper->address_bank_mask) {
+			if (!(mapper->secondary_state & 8)) {
+				mapper->lower = mapper->oss + 8192 * mapper->secondary_state;
 				mapper->upper = mapper->lower + OSS_PAGE_SIZE;
 				return;
 			}

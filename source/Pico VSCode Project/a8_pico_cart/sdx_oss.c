@@ -74,6 +74,25 @@ size_t sdx_oss_standard_rom_size(uint32_t type)
 	}
 }
 
+SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_t *size)
+{
+	switch (type) {
+	case 3: case 15: case 45: *size = OSS_ROM_SIZE; break;
+	case 8: *size = 64 * 1024; break;
+	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
+	/* Known CAR types that cannot fit alongside either primary. */
+	case 14: case 17: case 29: case 35: case 41: case 43: case 51: case 54:
+		*size = 128 * 1024;
+		break;
+	default: *size = sdx_oss_standard_rom_size(type); break;
+	}
+	if (!*size)
+		return SDX_SECONDARY_UNSUPPORTED;
+	if (*size > SDX_OSS_RAM_SIZE - sdx_size)
+		return SDX_SECONDARY_TOO_LARGE;
+	return SDX_SECONDARY_OK;
+}
+
 void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t secondary_type)
 {
 	uint8_t *oss = rom + sdx_size;
@@ -83,8 +102,7 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 		.lower = rom,
 		.upper = rom + OSS_PAGE_SIZE,
 		.mode = SDX_VISIBLE,
-		.sdx_128 = sdx_size == SDX_128_ROM_SIZE,
-		.williams_32 = secondary_type == 22
+		.sdx_128 = sdx_size == SDX_128_ROM_SIZE
 	};
 	/* Atari800 MapActiveCart: type 2 maps both cartridge windows. Other
 	 * standard types end at $BFFF, with any unused S5 addresses reading FF. */
@@ -103,8 +121,11 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 		mapper->standard_s5 = oss;
 		return;
 	}
-	if (mapper->williams_32)
+	/* Atari800 access_D5: Williams reacts to any CCTL address. */
+	if (secondary_type == 8 || secondary_type == 22) {
+		mapper->address_bank_mask = secondary_type == 8 ? 7 : 3;
 		return;
+	}
 	mapper->oss_fixed = oss + (secondary_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
 	if (secondary_type == 15) {
 		const uint8_t pages[] = { 1, 3, OSS_DISABLED, 2 };

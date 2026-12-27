@@ -4,6 +4,29 @@
 
 static uint8_t rom[160 * 1024];
 
+static void check_williams_64(void)
+{
+	size_t size;
+	assert(sdx_oss_check_secondary(8, 65536, &size) == SDX_SECONDARY_OK);
+	assert(size == 65536);
+	assert(sdx_oss_check_secondary(8, 131072, &size) == SDX_SECONDARY_TOO_LARGE);
+	assert(sdx_oss_check_secondary(14, 65536, &size) == SDX_SECONDARY_TOO_LARGE);
+	assert(sdx_oss_check_secondary(264, 65536, &size) == SDX_SECONDARY_UNSUPPORTED);
+
+	SdxOss mapper;
+	uint8_t *secondary = rom + 65536;
+	sdx_oss_init(&mapper, rom, 65536, 8);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0x76);
+	assert(!mapper.s4 && mapper.lower == secondary + 0xc000);
+	assert(mapper.upper == secondary + 0xd000);
+	sdx_oss_cctl(&mapper, 0x7f);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0x77);
+	assert(mapper.lower == secondary + 0xe000);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -171,6 +194,7 @@ static void check_padded_standard(size_t sdx_size, uint32_t type, size_t payload
 
 int main(void)
 {
+	check_williams_64();
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

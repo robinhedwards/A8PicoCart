@@ -391,8 +391,9 @@ int write_atr_sector(uint16_t sector, uint8_t page, uint8_t *buf) {
 
 /* CARTRIDGE/XEX HANDLING */
 
-static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool primary)
+static uint32_t load_pair_car(FIL *file, const char *path, size_t sdx_size)
 {
+	bool primary = sdx_size == 0;
 	if (f_open(file, path, FA_READ) != FR_OK) {
 		strcpy(errorBuf, primary ? "Can't open SDX CAR" : "Can't open piggyback CAR");
 		return 0;
@@ -404,19 +405,18 @@ static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool pr
 	if (f_read(file, header, sizeof(header), &bytes_read) == FR_OK &&
 	    bytes_read == sizeof(header)) {
 		uint32_t candidate = sdx_oss_car_type(header);
-		UINT size = 0;
+		size_t size = 0;
 		if (primary) {
 			if (candidate == 11)
 				size = SDX_64_ROM_SIZE;
 			else if (candidate == 43)
 				size = SDX_128_ROM_SIZE;
-		} else if (candidate == 3 || candidate == 15 || candidate == 45) {
-			size = OSS_ROM_SIZE;
-		} else if (candidate == 22) {
-			size = WILLIAMS_32_ROM_SIZE;
-		} else {
-			size = sdx_oss_standard_rom_size(candidate);
+		} else if (sdx_oss_check_secondary(candidate, sdx_size, &size) == SDX_SECONDARY_TOO_LARGE) {
+			f_close(file);
+			strcpy(errorBuf, "Piggyback exceeds 160 KiB pair buffer");
+			return 0;
 		}
+		uint8_t *rom = cart_ram + sdx_size;
 		if (size && f_size(file) == sizeof(header) + size &&
 		    f_read(file, rom, size, &bytes_read) == FR_OK &&
 		    bytes_read == size && sdx_oss_checksum_ok(header, rom, size))
@@ -451,12 +451,12 @@ static int load_sdx_profile(FIL *file, const char *filename)
 	}
 	memcpy(path, filename, prefix);
 	strcpy(path + prefix, profile.primary);
-	uint32_t sdx_type = load_pair_car(file, path, cart_ram, true);
+	uint32_t sdx_type = load_pair_car(file, path, 0);
 	if (!sdx_type)
 		return CART_TYPE_NONE;
 	size_t sdx_size = sdx_type == 43 ? SDX_128_ROM_SIZE : SDX_64_ROM_SIZE;
 	strcpy(path + prefix, profile.secondary);
-	uint32_t secondary_type = load_pair_car(file, path, cart_ram + sdx_size, false);
+	uint32_t secondary_type = load_pair_car(file, path, sdx_size);
 	if (!secondary_type)
 		return CART_TYPE_NONE;
 
