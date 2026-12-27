@@ -336,6 +336,7 @@ int main(void)
 	check_megacart(65536, 28, 0xc000);
 	check_switchable_xegs(65536, 33, 0x6000);
 	check_switchable_xegs(131072, 33, 0x6000);
+	check_switchable_xegs(65536, 34, 0xe000);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
