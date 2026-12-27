@@ -1298,12 +1298,23 @@ static void __no_inline_not_in_flash_func(emulate_sdx_oss)(void)
 	while (1) {
 		while (!((pins = gpio_get_all()) & PHI2_GPIO_MASK)) ;
 		if (!(pins & CCTL_GPIO_MASK)) {
+			bool data_write = sdx_oss_pair.data_bank_mask && !(pins & RW_GPIO_MASK);
+			if (data_write) {
+				/* Use the final high-PHI2 sample, when write data is valid. */
+				uint32_t last = pins;
+				while ((pins = gpio_get_all()) & PHI2_GPIO_MASK)
+					last = pins;
+				sdx_oss_cctl_latch_data(&sdx_oss_pair, (last & DATA_GPIO_MASK) >> 13);
+				pins = last;
+			}
 			sdx_oss_cctl(&sdx_oss_pair, pins & 0xff);
 			s4 = sdx_oss_pair.s4;
 			lower = sdx_oss_pair.lower;
 			upper = sdx_oss_pair.upper;
 			gpio_put_masked(rd4_mask | rd5_mask,
 			                (s4 ? rd4_mask : 0) | (lower ? rd5_mask : 0));
+			if (data_write)
+				continue; /* PHI2 already fell; we never drove the bus. */
 		} else if (lower && (pins & (S5_GPIO_MASK | RW_GPIO_MASK)) == RW_GPIO_MASK) {
 			const uint8_t *page = pins & 0x1000 ? upper : lower;
 			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)page[pins & 0xfff] << 13);

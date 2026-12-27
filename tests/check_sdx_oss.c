@@ -67,6 +67,27 @@ static void check_stacked_sdx(void)
 	assert(mapper.mode == SDX_VISIBLE && mapper.lower == rom);
 }
 
+static void check_xegs(size_t sdx_size, uint32_t type, size_t last_bank)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + sdx_size;
+	sdx_oss_init(&mapper, rom, sdx_size, type);
+	sdx_oss_cctl_latch_data(&mapper, 0xfe);
+	sdx_oss_cctl(&mapper, 0x35);
+	assert(!mapper.s4 && mapper.lower == rom);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == secondary + last_bank - 0x2000);
+	assert(mapper.lower == secondary + last_bank && mapper.upper == mapper.lower + 0x1000);
+	sdx_oss_cctl(&mapper, 0x01); /* A read does not clock the data latch. */
+	assert(mapper.s4 == secondary + last_bank - 0x2000);
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl_latch_data(&mapper, 0xff);
+	sdx_oss_cctl(&mapper, 0x02);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == secondary + last_bank && mapper.lower == mapper.s4);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -238,6 +259,8 @@ int main(void)
 	check_inverted_address_banks(9, 0x70);
 	check_inverted_address_banks(10, 0xd0);
 	check_stacked_sdx();
+	check_xegs(65536, 12, 0x6000);
+	check_xegs(131072, 12, 0x6000);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

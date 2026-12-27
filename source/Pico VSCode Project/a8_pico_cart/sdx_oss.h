@@ -49,12 +49,20 @@ typedef struct {
 	uint8_t address_bank_mask;
 	uint8_t address_bank_range;
 	uint8_t address_bank_xor;
+	uint8_t data_bank_mask;
 	uint8_t secondary_state;
 	uint8_t oss_pages[16];
 } SdxOss;
 
 /* ROM contains the primary, then the secondary (with any needed padding or scratch space). */
 void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t secondary_type);
+
+/* A write clocks the data latch before applying that cycle's CCTL address. */
+static inline __attribute__((always_inline)) void sdx_oss_cctl_latch_data(SdxOss *mapper, uint8_t data)
+{
+	if (mapper->data_bank_mask)
+		mapper->secondary_state = data & mapper->data_bank_mask;
+}
 
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */
 static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, uint8_t address)
@@ -81,6 +89,12 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 		return;
 
 	if (mapper->mode == OSS_VISIBLE) {
+		if (mapper->data_bank_mask) {
+			mapper->s4 = mapper->oss + 8192 * mapper->secondary_state;
+			mapper->lower = mapper->standard_s5;
+			mapper->upper = mapper->lower + OSS_PAGE_SIZE;
+			return;
+		}
 		if (mapper->standard_s5) {
 			mapper->s4 = mapper->standard_s4;
 			mapper->lower = mapper->standard_s5;
