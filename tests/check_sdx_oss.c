@@ -75,6 +75,7 @@ static void check_williams_32(size_t sdx_size)
 
 static void check_standard_8k(size_t sdx_size)
 {
+	assert(sdx_oss_standard_rom_size(1) == 8192);
 	uint8_t *secondary = rom + sdx_size;
 	secondary[0x0000] = 0x11;
 	secondary[0x0fff] = 0x22;
@@ -107,6 +108,7 @@ static void check_standard_8k(size_t sdx_size)
 
 static void check_standard_16k(size_t sdx_size)
 {
+	assert(sdx_oss_standard_rom_size(2) == 16384);
 	uint8_t *secondary = rom + sdx_size;
 	secondary[0x0000] = 0x10;
 	secondary[0x1fff] = 0x20;
@@ -137,8 +139,39 @@ static void check_standard_16k(size_t sdx_size)
 	assert(mapper.mode == BOTH_HIDDEN && mapper.lower == NULL && mapper.upper == NULL);
 }
 
+static void check_padded_standard(size_t sdx_size, uint32_t type, size_t payload_offset)
+{
+	uint8_t *secondary = rom + sdx_size;
+	size_t payload_size = 0x2000 - payload_offset;
+	assert(sdx_oss_standard_rom_size(type) == payload_size);
+	secondary[-1] = 0x5a;
+	secondary[0x2000] = 0xa5;
+	for (size_t i = 0; i < 0x2000; ++i)
+		secondary[i] = i < payload_size ? (uint8_t)(i * 7 + 3) : 0x42;
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, sdx_size, type);
+
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == NULL);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	assert(secondary[-1] == 0x5a && secondary[0x2000] == 0xa5);
+	for (size_t i = 0; i < 0x2000; ++i) {
+		uint8_t actual = i < 0x1000 ? mapper.lower[i] : mapper.upper[i - 0x1000];
+		uint8_t expected = i < payload_offset ? 0xff : (uint8_t)((i - payload_offset) * 7 + 3);
+		assert(actual == expected);
+	}
+	sdx_oss_cctl(&mapper, 0xd8);
+	assert(mapper.s4 == NULL);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	sdx_oss_cctl(&mapper, 0xec);
+	assert(mapper.s4 == NULL && mapper.lower == NULL && mapper.upper == NULL);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+}
+
 int main(void)
 {
+	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
 	check_oss_type_15_handoff();
@@ -148,4 +181,7 @@ int main(void)
 	check_standard_8k(131072);
 	check_standard_16k(65536);
 	check_standard_16k(131072);
+	/* Atari800 maps type 57 ROM at $B800-$BFFF, above $1800 bytes of FF. */
+	check_padded_standard(65536, 57, 0x1800);
+	check_padded_standard(131072, 57, 0x1800);
 }

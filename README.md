@@ -41,10 +41,11 @@ the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT 
 ## SpartaDOS X with a piggyback cartridge
 
 To use a 64 KiB (CAR type 11) or 128 KiB (CAR type 43) SpartaDOS X cartridge
-with a standard 8 or 16 KiB cartridge (CAR type 1 or 2), a 16 KiB OSS
-cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge (CAR type 22),
-copy both `.CAR` files into the same directory on the A8PicoCart. Use ASCII 8.3 filenames (FAT short names
-such as `MAC65~1.CAR` also work). Both CAR headers must have valid checksums.
+with a standard 2, 8, or 16 KiB cartridge (CAR type 57, 1, or 2 respectively),
+a 16 KiB OSS cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge
+(CAR type 22), copy both `.CAR` files into the same directory on the A8PicoCart.
+Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
+Both CAR headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
 and give it a short name such as `SDX451.CAR`.
 

@@ -26,6 +26,8 @@ typedef struct {
 bool sdx_oss_parse_profile(const char *data, size_t size, SdxOssProfile *profile);
 uint32_t sdx_oss_car_type(const uint8_t header[16]);
 bool sdx_oss_checksum_ok(const uint8_t header[16], const uint8_t *rom, size_t size);
+/* On-disk payload size for a standard secondary, or zero for other types. */
+size_t sdx_oss_standard_rom_size(uint32_t type);
 
 typedef enum { SDX_VISIBLE, OSS_VISIBLE, BOTH_HIDDEN } SdxOssMode;
 
@@ -44,8 +46,8 @@ typedef struct {
 	uint8_t oss_pages[16];
 } SdxOss;
 
-/* ROM contains the primary, secondary, then three scratch pages. */
-void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_type);
+/* ROM contains the primary, then the secondary (with any needed padding or scratch space). */
+void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t secondary_type);
 
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */
 static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, uint8_t address)

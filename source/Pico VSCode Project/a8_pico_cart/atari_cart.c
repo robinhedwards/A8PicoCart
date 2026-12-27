@@ -410,14 +410,12 @@ static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool pr
 				size = SDX_64_ROM_SIZE;
 			else if (candidate == 43)
 				size = SDX_128_ROM_SIZE;
-		} else if (candidate == 1) {
-			size = STANDARD_8_ROM_SIZE;
-		} else if (candidate == 2) {
-			size = STANDARD_16_ROM_SIZE;
 		} else if (candidate == 3 || candidate == 15 || candidate == 45) {
 			size = OSS_ROM_SIZE;
 		} else if (candidate == 22) {
 			size = WILLIAMS_32_ROM_SIZE;
+		} else {
+			size = sdx_oss_standard_rom_size(candidate);
 		}
 		if (size && f_size(file) == sizeof(header) + size &&
 		    f_read(file, rom, size, &bytes_read) == FR_OK &&

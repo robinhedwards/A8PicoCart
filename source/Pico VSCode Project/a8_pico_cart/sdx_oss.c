@@ -63,7 +63,17 @@ bool sdx_oss_checksum_ok(const uint8_t header[16], const uint8_t *rom, size_t si
 	return sum == read_be32(header + 8);
 }
 
-void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_type)
+size_t sdx_oss_standard_rom_size(uint32_t type)
+{
+	switch (type) {
+	case 1: return STANDARD_8_ROM_SIZE;
+	case 2: return STANDARD_16_ROM_SIZE;
+	case 57: return 2 * 1024;
+	default: return 0;
+	}
+}
+
+void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t secondary_type)
 {
 	uint8_t *oss = rom + sdx_size;
 	*mapper = (SdxOss) {
@@ -73,22 +83,29 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_ty
 		.upper = rom + OSS_PAGE_SIZE,
 		.mode = SDX_VISIBLE,
 		.sdx_128 = sdx_size == SDX_128_ROM_SIZE,
-		.williams_32 = oss_type == 22
+		.williams_32 = secondary_type == 22
 	};
-	/* Atari800 MapActiveCart: type 1 maps S5 only, type 2 maps S4 and S5. */
-	if (oss_type == 1) {
-		mapper->standard_s5 = oss;
-		return;
-	}
-	if (oss_type == 2) {
+	/* Atari800 MapActiveCart: type 2 maps both cartridge windows. Other
+	 * standard types end at $BFFF, with any unused S5 addresses reading FF. */
+	if (secondary_type == 2) {
 		mapper->standard_s4 = oss;
 		mapper->standard_s5 = oss + STANDARD_8_ROM_SIZE;
 		return;
 	}
+	size_t standard_size = sdx_oss_standard_rom_size(secondary_type);
+	if (standard_size) {
+		size_t padding = STANDARD_8_ROM_SIZE - standard_size;
+		if (padding) {
+			memmove(oss + padding, oss, standard_size);
+			memset(oss, 0xff, padding);
+		}
+		mapper->standard_s5 = oss;
+		return;
+	}
 	if (mapper->williams_32)
 		return;
-	mapper->oss_fixed = oss + (oss_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
-	if (oss_type == 15) {
+	mapper->oss_fixed = oss + (secondary_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
+	if (secondary_type == 15) {
 		const uint8_t pages[] = { 1, 3, OSS_DISABLED, 2 };
 		for (unsigned address = 0; address < 16; ++address)
 			mapper->oss_pages[address] = pages[(address & 8) / 4 + (address & 1)];
@@ -97,8 +114,8 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_ty
 
 	/* Two-chip layouts differ only in the position of banks 3 and 4 in the
 	 * image. Pages 4 and 5 represent simultaneous chip selects; 6 is blank. */
-	uint8_t bank3 = oss_type == 3 ? 1 : 2;
-	uint8_t bank4 = oss_type == 3 ? 2 : 1;
+	uint8_t bank3 = secondary_type == 3 ? 1 : 2;
+	uint8_t bank4 = secondary_type == 3 ? 2 : 1;
 	const uint8_t pages[] = { 0, 4, 6, bank3, bank4, 5, 6, bank3 };
 	memcpy(mapper->oss_pages, pages, sizeof(pages));
 	memset(mapper->oss_pages + 8, OSS_DISABLED, 8);
