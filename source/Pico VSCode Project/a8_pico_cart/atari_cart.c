@@ -59,8 +59,7 @@
 #include "rom.h"
 #include "osrom.h"
 
-unsigned char cart_ram[128*1024];
-_Static_assert(sizeof(cart_ram) >= SDX_OSS_RAM_SIZE, "SDX/OSS pair must fit in cart_ram");
+unsigned char cart_ram[SDX_OSS_RAM_SIZE];
 static SdxOss sdx_oss_pair;
 unsigned char cart_d5xx[256] = {0};
 char errorBuf[40];
@@ -392,7 +391,7 @@ int write_atr_sector(uint16_t sector, uint8_t page, uint8_t *buf) {
 
 /* CARTRIDGE/XEX HANDLING */
 
-static uint32_t load_pair_car(FIL *file, const char *path, bool primary)
+static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool primary)
 {
 	if (f_open(file, path, FA_READ) != FR_OK) {
 		strcpy(errorBuf, primary ? "Can't open SDX CAR" : "Can't open OSS CAR");
@@ -401,22 +400,27 @@ static uint32_t load_pair_car(FIL *file, const char *path, bool primary)
 
 	uint8_t header[16];
 	UINT bytes_read;
-	const UINT size = primary ? SDX_ROM_SIZE : OSS_ROM_SIZE;
-	uint8_t *rom = cart_ram + (primary ? 0 : SDX_ROM_SIZE);
 	uint32_t type = 0;
-	if (f_size(file) == sizeof(header) + size &&
-	    f_read(file, header, sizeof(header), &bytes_read) == FR_OK &&
+	if (f_read(file, header, sizeof(header), &bytes_read) == FR_OK &&
 	    bytes_read == sizeof(header)) {
 		uint32_t candidate = sdx_oss_car_type(header);
-		bool supported = primary ? candidate == 11 :
-			candidate == 3 || candidate == 15 || candidate == 45;
-		if (supported && f_read(file, rom, size, &bytes_read) == FR_OK &&
+		UINT size = 0;
+		if (primary) {
+			if (candidate == 11)
+				size = SDX_64_ROM_SIZE;
+			else if (candidate == 43)
+				size = SDX_128_ROM_SIZE;
+		} else if (candidate == 3 || candidate == 15 || candidate == 45) {
+			size = OSS_ROM_SIZE;
+		}
+		if (size && f_size(file) == sizeof(header) + size &&
+		    f_read(file, rom, size, &bytes_read) == FR_OK &&
 		    bytes_read == size && sdx_oss_checksum_ok(header, rom, size))
 			type = candidate;
 	}
 	f_close(file);
 	if (!type)
-		strcpy(errorBuf, primary ? "Bad 64K SDX CAR (type 11)" : "Bad 16K OSS CAR (type 3/15/45)");
+		strcpy(errorBuf, primary ? "Bad SDX CAR (type 11/43)" : "Bad 16K OSS CAR (type 3/15/45)");
 	return type;
 }
 
@@ -443,14 +447,16 @@ static int load_sdx_profile(FIL *file, const char *filename)
 	}
 	memcpy(path, filename, prefix);
 	strcpy(path + prefix, profile.primary);
-	if (!load_pair_car(file, path, true))
+	uint32_t sdx_type = load_pair_car(file, path, cart_ram, true);
+	if (!sdx_type)
 		return CART_TYPE_NONE;
+	size_t sdx_size = sdx_type == 43 ? SDX_128_ROM_SIZE : SDX_64_ROM_SIZE;
 	strcpy(path + prefix, profile.secondary);
-	uint32_t oss_type = load_pair_car(file, path, false);
+	uint32_t oss_type = load_pair_car(file, path, cart_ram + sdx_size, false);
 	if (!oss_type)
 		return CART_TYPE_NONE;
 
-	sdx_oss_init(&sdx_oss_pair, cart_ram, oss_type);
+	sdx_oss_init(&sdx_oss_pair, cart_ram, sdx_size, oss_type);
 	return CART_TYPE_SDX_OSS_PAIR;
 }
 

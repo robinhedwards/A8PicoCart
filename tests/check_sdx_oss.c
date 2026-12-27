@@ -1,0 +1,56 @@
+/* Link with sdx_oss.c and add the firmware directory to the include path. */
+#include <assert.h>
+#include "sdx_oss.h"
+
+static uint8_t rom[128 * 1024 + 7 * 4096];
+
+static void check_banks(size_t sdx_size)
+{
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, sdx_size, 3);
+	assert(mapper.lower == rom);
+
+	sdx_oss_cctl(&mapper, 0xe0);
+	assert(mapper.lower == rom + (sdx_size == 131072 ? 15 : 7) * 8192);
+	assert(mapper.upper == mapper.lower + 4096);
+	sdx_oss_cctl(&mapper, 0xf7);
+	assert(mapper.lower == rom + (sdx_size == 131072 ? 0 : 7) * 8192);
+
+	/* Both register ranges can hand off on type 43; only Ex on type 11. */
+	sdx_oss_cctl(&mapper, sdx_size == 131072 ? 0xf8 : 0xe8);
+	assert(mapper.mode == OSS_VISIBLE && mapper.lower == NULL);
+	sdx_oss_cctl(&mapper, 0x03);
+	assert(mapper.lower == rom + sdx_size + 4096);
+	assert(mapper.upper == rom + sdx_size + 3 * 4096);
+	sdx_oss_cctl(&mapper, sdx_size == 131072 ? 0xfc : 0xec);
+	sdx_oss_cctl(&mapper, 0x00);
+	assert(mapper.mode == BOTH_HIDDEN && mapper.lower == NULL && mapper.upper == NULL);
+	sdx_oss_cctl(&mapper, 0xe7);
+	assert(mapper.mode == SDX_VISIBLE);
+	assert(mapper.lower == rom + (sdx_size == 131072 ? 65536 : 0));
+}
+
+static void check_oss_type_15_handoff(void)
+{
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, 131072, 15);
+
+	/* Odd handoff accesses select an OSS page on the same cycle. */
+	sdx_oss_cctl(&mapper, 0xe9);
+	assert(mapper.mode == OSS_VISIBLE);
+	assert(mapper.lower == rom + 131072 + 2 * 4096);
+	assert(mapper.upper == rom + 131072);
+	sdx_oss_cctl(&mapper, 0xec);
+	assert(mapper.mode == BOTH_HIDDEN && mapper.lower == NULL);
+	sdx_oss_cctl(&mapper, 0xf7);
+	sdx_oss_cctl(&mapper, 0xf9);
+	assert(mapper.mode == OSS_VISIBLE);
+	assert(mapper.lower == rom + 131072 + 2 * 4096);
+}
+
+int main(void)
+{
+	check_banks(65536);
+	check_banks(131072);
+	check_oss_type_15_handoff();
+}

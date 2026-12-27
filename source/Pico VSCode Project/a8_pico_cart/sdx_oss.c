@@ -63,15 +63,17 @@ bool sdx_oss_checksum_ok(const uint8_t header[16], const uint8_t *rom, size_t si
 	return sum == read_be32(header + 8);
 }
 
-void sdx_oss_init(SdxOss *mapper, uint8_t rom[SDX_OSS_RAM_SIZE], uint32_t oss_type)
+void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_type)
 {
-	uint8_t *oss = rom + SDX_ROM_SIZE;
+	uint8_t *oss = rom + sdx_size;
 	*mapper = (SdxOss) {
 		.rom = rom,
+		.oss = oss,
 		.lower = rom,
 		.upper = rom + OSS_PAGE_SIZE,
 		.oss_fixed = oss + (oss_type == 15 ? 0 : 3 * OSS_PAGE_SIZE),
-		.mode = SDX_VISIBLE
+		.mode = SDX_VISIBLE,
+		.sdx_128 = sdx_size == SDX_128_ROM_SIZE
 	};
 	if (oss_type == 15) {
 		const uint8_t pages[] = { 1, 3, OSS_DISABLED, 2 };

@@ -7,10 +7,11 @@
 
 enum {
 	SDX_OSS_PROFILE_MAX = 28,  /* Two 8.3 names with CRLF. */
-	SDX_ROM_SIZE = 64 * 1024,
+	SDX_64_ROM_SIZE = 64 * 1024,
+	SDX_128_ROM_SIZE = 128 * 1024,
 	OSS_ROM_SIZE = 16 * 1024,
 	OSS_PAGE_SIZE = 4 * 1024,
-	SDX_OSS_RAM_SIZE = SDX_ROM_SIZE + OSS_ROM_SIZE + 3 * OSS_PAGE_SIZE,
+	SDX_OSS_RAM_SIZE = SDX_128_ROM_SIZE + OSS_ROM_SIZE + 3 * OSS_PAGE_SIZE,
 	OSS_DISABLED = 0xff
 };
 
@@ -27,23 +28,29 @@ typedef enum { SDX_VISIBLE, OSS_VISIBLE, BOTH_HIDDEN } SdxOssMode;
 
 typedef struct {
 	const uint8_t *rom;
+	const uint8_t *oss;
 	const uint8_t *lower;
 	const uint8_t *upper;
 	const uint8_t *oss_fixed;
 	SdxOssMode mode;
+	bool sdx_128;
 	uint8_t oss_pages[16];
 } SdxOss;
 
 /* ROM contains the primary, secondary, then three scratch pages. */
-void sdx_oss_init(SdxOss *mapper, uint8_t rom[SDX_OSS_RAM_SIZE], uint32_t oss_type);
+void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_type);
 
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */
 static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, uint8_t address)
 {
-	if ((address & 0xf0) == 0xe0) {
+	uint8_t range = address & 0xf0;
+	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
 		if (!(address & 8)) {
 			mapper->mode = SDX_VISIBLE;
-			mapper->lower = mapper->rom + 8192 * ((address ^ 7) & 7);
+			unsigned bank = (address ^ 7) & 7;
+			if (mapper->sdx_128 && range == 0xe0)
+				bank += 8;
+			mapper->lower = mapper->rom + 8192 * bank;
 			mapper->upper = mapper->lower + OSS_PAGE_SIZE;
 			return;
 		}
@@ -58,7 +65,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	if (mapper->mode == OSS_VISIBLE) {
 		uint8_t page = mapper->oss_pages[address & 15];
 		if (page != OSS_DISABLED) {
-			mapper->lower = mapper->rom + SDX_ROM_SIZE + OSS_PAGE_SIZE * page;
+			mapper->lower = mapper->oss + OSS_PAGE_SIZE * page;
 			mapper->upper = mapper->oss_fixed;
 			return;
 		}
