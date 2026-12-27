@@ -377,6 +377,8 @@ int main(void)
 	check_one_shot(131072, 40, 16384);
 	check_oss_8k(65536);
 	check_oss_8k(131072);
+	check_one_shot(65536, 46, 4096);
+	check_one_shot(131072, 46, 4096);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
