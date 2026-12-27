@@ -55,6 +55,8 @@ Switchable XEGS 32 KiB (type 33) works with either primary; switchable XEGS
 64 KiB (type 34) requires 64 KiB SDX.
 Two 64 KiB SDX images (type 11) fit, but both decode `$D5Ex`, so the handoff
 also disables the secondary ROM; it cannot be booted this way.
+Phoenix 8 KiB (type 39) also fits either primary, but any `$D5xx` access,
+including the SDX handoff, disables its ROM until reset.
 Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
 Both CAR headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file

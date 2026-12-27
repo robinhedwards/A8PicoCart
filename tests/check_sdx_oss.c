@@ -154,6 +154,23 @@ static void check_switchable_xegs(size_t sdx_size, uint32_t type, size_t last_ba
 	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
 }
 
+static void check_one_shot(size_t sdx_size, uint32_t type, size_t expected_size)
+{
+	size_t size;
+	assert(sdx_oss_check_secondary(type, sdx_size, &size) == SDX_SECONDARY_OK);
+	assert(size == expected_size);
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, sdx_size, type);
+	/* The handoff is itself a D5 access: the secondary never drives ROM. */
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.mode == OSS_VISIBLE && !mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0x00);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe7);
+	sdx_oss_cctl(&mapper, 0xe9);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -337,6 +354,8 @@ int main(void)
 	check_switchable_xegs(65536, 33, 0x6000);
 	check_switchable_xegs(131072, 33, 0x6000);
 	check_switchable_xegs(65536, 34, 0xe000);
+	check_one_shot(65536, 39, 8192);
+	check_one_shot(131072, 39, 8192);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

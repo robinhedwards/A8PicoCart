@@ -47,6 +47,7 @@ typedef struct {
 	SdxOssMode mode;
 	bool sdx_128;
 	bool bounty_bob;
+	bool disable_on_cctl;
 	uint8_t address_bank_mask;
 	uint8_t address_bank_range;
 	uint8_t address_bank_xor;
@@ -86,6 +87,8 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	/* CCTL reaches both cartridges even when the secondary's ROM is hidden. */
 	if (mapper->address_bank_mask && (!mapper->address_bank_range || range == mapper->address_bank_range))
 		mapper->secondary_state = (address ^ mapper->address_bank_xor) & (mapper->address_bank_mask | 8);
+	if (mapper->disable_on_cctl)
+		mapper->secondary_state = 0x80;
 	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
 		mapper->s4 = NULL;
 		if (!(address & 8)) {
@@ -103,7 +106,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	if (mapper->mode == SDX_VISIBLE)
 		return;
 
-	if (mapper->mode == OSS_VISIBLE && !(mapper->data_bank_mask && (mapper->secondary_state & 0x80))) {
+	if (mapper->mode == OSS_VISIBLE && !(mapper->secondary_state & 0x80)) {
 		if (mapper->data_bank_mask) {
 			if (mapper->standard_s5) {
 				mapper->s4 = mapper->oss + 8192 * mapper->secondary_state;
