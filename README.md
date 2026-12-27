@@ -51,6 +51,7 @@ XEGS 32 KiB (type 12) works with either primary; XEGS 64 KiB (type 13) requires
 64 KiB SDX, as does Bounty Bob 40 KiB (type 18).
 MegaCart 16 and 32 KiB (types 26 and 27) work with either primary.
 MegaCart 64 KiB (type 28) requires 64 KiB SDX.
+Switchable XEGS 32 KiB (type 33) works with either primary.
 Two 64 KiB SDX images (type 11) fit, but both decode `$D5Ex`, so the handoff
 also disables the secondary ROM; it cannot be booted this way.
 Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
