@@ -38,6 +38,41 @@ cartridge is inserted in an Atari.
 Depending on which PCB you choose the Pico clone may be mounted on the front or back of the PCB. When you insert
 the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT the "1..15" side) is facing upwards (XE) or towards you (XL).
 
+## SpartaDOS X with a piggyback cartridge
+
+The primary may be 64 KiB SpartaDOS X (CAR type 11) or 128 KiB SpartaDOS X
+(type 43). The combined ROM buffer is 160 KiB; a 128 KiB secondary does not
+fit with either primary.
+
+| Primary | Supported secondary cartridges (CAR types) |
+| --- | --- |
+| Either size | Standard 2/4/8/16 KiB (57/58/1/2), OSS 8/16 KiB (44/3/15/45), Williams 32 KiB (22), XEGS 32 KiB (12), MegaCart 16/32 KiB (26/27), switchable XEGS 32 KiB (33), Ultracart 32 KiB (52) |
+| 64 KiB only | Williams/Express/Diamond 64 KiB (8/9/10), XEGS 64 KiB (13), Bounty Bob 40 KiB (18), MegaCart 64 KiB (28), switchable XEGS 64 KiB (34), Turbosoft 64 KiB (50) |
+
+Some images fit but cannot be booted as secondaries. A second 64 KiB SDX
+(type 11) shares the primary's `$D5Ex` controls, so the handoff disables its
+ROM. Phoenix 8 KiB (type 39) and Blizzard 16/4 KiB (types 40/46) disable
+their ROM on any `$D5xx` access, including the handoff.
+
+Copy both `.CAR` files into the same directory on the A8PicoCart. Use ASCII
+8.3 filenames (FAT short names such as `MAC65~1.CAR` also work). Both CAR
+headers must have valid checksums.
+For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
+and give it a short name such as `SDX451.CAR`.
+
+In that directory, create a plain text file such as `SDXMAC.SDX` with two lines,
+in this order:
+
+```text
+SDX451.CAR
+MAC65.CAR
+```
+
+Select `SDXMAC.SDX` in the A8PicoCart menu. At the SpartaDOS X prompt, type `CAR`
+to enter MAC/65; type `DOS` at the MAC/65 prompt to return. Use an external SIO
+drive for disk access: the A8PicoCart's built-in ATR mode is a separate launch
+mode. The SDX and OSS `.CAR` files can also be selected individually from the menu.
+
 ## Purple Pico clones
 
 The firmware is designed for the Purple Pico clones with USB C connector and 16Megs of flash and a single button (BOOTSEL).
