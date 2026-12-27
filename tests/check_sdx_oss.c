@@ -184,4 +184,7 @@ int main(void)
 	/* Atari800 maps type 57 ROM at $B800-$BFFF, above $1800 bytes of FF. */
 	check_padded_standard(65536, 57, 0x1800);
 	check_padded_standard(131072, 57, 0x1800);
+	/* Type 58 ROM starts at $B000, not mirrored into $A000. */
+	check_padded_standard(65536, 58, 0x1000);
+	check_padded_standard(131072, 58, 0x1000);
 }

@@ -69,6 +69,7 @@ size_t sdx_oss_standard_rom_size(uint32_t type)
 	case 1: return STANDARD_8_ROM_SIZE;
 	case 2: return STANDARD_16_ROM_SIZE;
 	case 57: return 2 * 1024;
+	case 58: return 4 * 1024;
 	default: return 0;
 	}
 }
