@@ -4,6 +4,27 @@
 
 static uint8_t rom[160 * 1024];
 
+static void check_secondary_sizes(void)
+{
+	static const struct { uint32_t type; size_t kib; } images[] = {
+		{ 1, 8 }, { 2, 16 }, { 3, 16 }, { 8, 64 }, { 9, 64 }, { 10, 64 },
+		{ 11, 64 }, { 12, 32 }, { 13, 64 }, { 14, 128 }, { 15, 16 },
+		{ 17, 128 }, { 18, 40 }, { 22, 32 }, { 26, 16 }, { 27, 32 }, { 28, 64 },
+		{ 29, 128 }, { 33, 32 }, { 34, 64 }, { 35, 128 }, { 39, 8 }, { 40, 16 },
+		{ 41, 128 }, { 43, 128 }, { 44, 8 }, { 45, 16 }, { 46, 4 }, { 50, 64 },
+		{ 51, 128 }, { 52, 32 }, { 54, 128 }, { 57, 2 }, { 58, 4 }
+	};
+	for (size_t i = 0; i < sizeof(images) / sizeof(images[0]); ++i) {
+		size_t size;
+		assert(sdx_oss_check_secondary(images[i].type, 65536, &size) ==
+		       (images[i].kib < 128 ? SDX_SECONDARY_OK : SDX_SECONDARY_TOO_LARGE));
+		assert(size == images[i].kib * 1024);
+		assert(sdx_oss_check_secondary(images[i].type, 131072, &size) ==
+		       (images[i].kib <= 32 ? SDX_SECONDARY_OK : SDX_SECONDARY_TOO_LARGE));
+		assert(size == images[i].kib * 1024);
+	}
+}
+
 static void check_williams_64(void)
 {
 	size_t size;
@@ -203,6 +224,33 @@ static void check_turbosoft_64(void)
 	assert(mapper.lower == secondary + 0x8000);
 }
 
+static void check_ultracart(size_t sdx_size)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + sdx_size;
+	sdx_oss_init(&mapper, rom, sdx_size, 52);
+	sdx_oss_cctl(&mapper, 0x99); /* Bank 1 while SDX remains visible. */
+	assert(mapper.lower == rom);
+	sdx_oss_cctl(&mapper, 0xe8); /* The handoff is another clock. */
+	assert(!mapper.s4 && mapper.lower == secondary + 0x4000);
+	assert(mapper.upper == secondary + 0x5000);
+	sdx_oss_cctl_latch_data(&mapper, 0xff);
+	sdx_oss_cctl(&mapper, 0x99); /* A write is also one clock. */
+	assert(mapper.lower == secondary + 0x6000);
+	sdx_oss_cctl(&mapper, 0x99);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0x99);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	sdx_oss_cctl(&mapper, 0xe7);
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl(&mapper, 0x11);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.mode == OSS_VISIBLE && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.lower == secondary);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -370,6 +418,7 @@ static void check_padded_standard(size_t sdx_size, uint32_t type, size_t payload
 
 int main(void)
 {
+	check_secondary_sizes();
 	check_williams_64();
 	check_inverted_address_banks(9, 0x70);
 	check_inverted_address_banks(10, 0xd0);
@@ -395,6 +444,8 @@ int main(void)
 	check_one_shot(65536, 46, 4096);
 	check_one_shot(131072, 46, 4096);
 	check_turbosoft_64();
+	check_ultracart(65536);
+	check_ultracart(131072);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

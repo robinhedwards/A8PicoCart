@@ -40,28 +40,23 @@ the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT 
 
 ## SpartaDOS X with a piggyback cartridge
 
-To use a 64 KiB (CAR type 11) or 128 KiB (CAR type 43) SpartaDOS X cartridge
-with a standard 2, 4, 8, or 16 KiB cartridge (CAR types 57, 58, 1, and 2),
-a 16 KiB OSS cartridge (CAR type 3, 15 or 45), an 8 KiB OSS cartridge (type 44),
-or a 32 KiB Williams cartridge
-(CAR type 22), copy both `.CAR` files into the same directory on the A8PicoCart.
-64 KiB Williams, Express, and Diamond cartridges (types 8, 9, and 10) work
-with 64 KiB SDX. The combined buffer is 160 KiB, so 128 KiB piggyback images
-do not fit either primary.
-XEGS 32 KiB (type 12) works with either primary; XEGS 64 KiB (type 13) requires
-64 KiB SDX, as does Bounty Bob 40 KiB (type 18).
-MegaCart 16 and 32 KiB (types 26 and 27) work with either primary.
-MegaCart 64 KiB (type 28) requires 64 KiB SDX.
-Switchable XEGS 32 KiB (type 33) works with either primary; switchable XEGS
-64 KiB (type 34) requires 64 KiB SDX.
-Turbosoft 64 KiB (type 50) requires 64 KiB SDX.
-Two 64 KiB SDX images (type 11) fit, but both decode `$D5Ex`, so the handoff
-also disables the secondary ROM; it cannot be booted this way.
-Phoenix 8 KiB (type 39) and Blizzard 16 and 4 KiB (types 40 and 46) also fit
-either primary, but any `$D5xx` access, including the SDX handoff, disables
-their ROM until reset.
-Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).
-Both CAR headers must have valid checksums.
+The primary may be 64 KiB SpartaDOS X (CAR type 11) or 128 KiB SpartaDOS X
+(type 43). The combined ROM buffer is 160 KiB; a 128 KiB secondary does not
+fit with either primary.
+
+| Primary | Supported secondary cartridges (CAR types) |
+| --- | --- |
+| Either size | Standard 2/4/8/16 KiB (57/58/1/2), OSS 8/16 KiB (44/3/15/45), Williams 32 KiB (22), XEGS 32 KiB (12), MegaCart 16/32 KiB (26/27), switchable XEGS 32 KiB (33), Ultracart 32 KiB (52) |
+| 64 KiB only | Williams/Express/Diamond 64 KiB (8/9/10), XEGS 64 KiB (13), Bounty Bob 40 KiB (18), MegaCart 64 KiB (28), switchable XEGS 64 KiB (34), Turbosoft 64 KiB (50) |
+
+Some images fit but cannot be booted as secondaries. A second 64 KiB SDX
+(type 11) shares the primary's `$D5Ex` controls, so the handoff disables its
+ROM. Phoenix 8 KiB (type 39) and Blizzard 16/4 KiB (types 40/46) disable
+their ROM on any `$D5xx` access, including the handoff.
+
+Copy both `.CAR` files into the same directory on the A8PicoCart. Use ASCII
+8.3 filenames (FAT short names such as `MAC65~1.CAR` also work). Both CAR
+headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
 and give it a short name such as `SDX451.CAR`.
 
