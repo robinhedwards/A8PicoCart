@@ -261,6 +261,7 @@ int main(void)
 	check_stacked_sdx();
 	check_xegs(65536, 12, 0x6000);
 	check_xegs(131072, 12, 0x6000);
+	check_xegs(65536, 13, 0xe000);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

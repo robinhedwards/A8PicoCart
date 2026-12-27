@@ -78,7 +78,7 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 {
 	switch (type) {
 	case 3: case 15: case 45: *size = OSS_ROM_SIZE; break;
-	case 8: case 9: case 10: case 11: *size = 64 * 1024; break;
+	case 8: case 9: case 10: case 11: case 13: *size = 64 * 1024; break;
 	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
 	case 12: *size = 32 * 1024; break;
 	/* Known CAR types that cannot fit alongside either primary. */
@@ -123,9 +123,10 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 		return;
 	}
 	switch (secondary_type) {
-	case 12: /* Atari800 PutByte / set_bank_809F: fixed last bank in S5. */
-		mapper->data_bank_mask = 3;
-		mapper->standard_s5 = oss + 0x6000;
+	case 12:
+	case 13: /* Atari800 PutByte / set_bank_809F: fixed last bank in S5. */
+		mapper->data_bank_mask = secondary_type == 12 ? 3 : 7;
+		mapper->standard_s5 = oss + 8192 * mapper->data_bank_mask;
 		return;
 	/* Atari800 access_D5: only Williams decodes all CCTL addresses. */
 	case 8:
