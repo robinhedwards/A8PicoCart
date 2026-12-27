@@ -47,6 +47,8 @@ typedef struct {
 	SdxOssMode mode;
 	bool sdx_128;
 	uint8_t address_bank_mask;
+	uint8_t address_bank_range;
+	uint8_t address_bank_xor;
 	uint8_t secondary_state;
 	uint8_t oss_pages[16];
 } SdxOss;
@@ -57,11 +59,10 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */
 static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, uint8_t address)
 {
-	/* CCTL reaches both cartridges even when the secondary's ROM is hidden. */
-	if (mapper->address_bank_mask)
-		mapper->secondary_state = address & (mapper->address_bank_mask | 8);
-
 	uint8_t range = address & 0xf0;
+	/* CCTL reaches both cartridges even when the secondary's ROM is hidden. */
+	if (mapper->address_bank_mask && (!mapper->address_bank_range || range == mapper->address_bank_range))
+		mapper->secondary_state = (address ^ mapper->address_bank_xor) & (mapper->address_bank_mask | 8);
 	if (range == 0xe0 || (mapper->sdx_128 && range == 0xf0)) {
 		mapper->s4 = NULL;
 		if (!(address & 8)) {

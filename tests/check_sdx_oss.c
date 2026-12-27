@@ -27,6 +27,27 @@ static void check_williams_64(void)
 	assert(mapper.lower == secondary + 0xe000);
 }
 
+static void check_inverted_address_banks(uint32_t type, uint8_t base)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + 65536;
+	sdx_oss_init(&mapper, rom, 65536, type);
+	sdx_oss_cctl(&mapper, base + 1); /* Latch bank 6 under SDX. */
+	assert(mapper.lower == rom);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(!mapper.s4 && mapper.lower == secondary + 0xc000);
+	assert(mapper.upper == secondary + 0xd000);
+	sdx_oss_cctl(&mapper, 0x01); /* Outside its register range. */
+	assert(mapper.lower == secondary + 0xc000);
+	sdx_oss_cctl(&mapper, base + 8);
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl(&mapper, base + 7); /* Latch bank 0 with both hidden. */
+	assert(!mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -195,6 +216,7 @@ static void check_padded_standard(size_t sdx_size, uint32_t type, size_t payload
 int main(void)
 {
 	check_williams_64();
+	check_inverted_address_banks(9, 0x70);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
