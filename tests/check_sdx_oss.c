@@ -2,7 +2,7 @@
 #include <assert.h>
 #include "sdx_oss.h"
 
-static uint8_t rom[128 * 1024 + 7 * 4096];
+static uint8_t rom[160 * 1024];
 
 static void check_banks(size_t sdx_size)
 {
@@ -48,9 +48,33 @@ static void check_oss_type_15_handoff(void)
 	assert(mapper.lower == rom + 131072 + 2 * 4096);
 }
 
+static void check_williams_32(size_t sdx_size)
+{
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, sdx_size, 22);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.lower == NULL && mapper.upper == NULL);
+	for (unsigned bank = 0; bank < 4; ++bank) {
+		sdx_oss_cctl(&mapper, 0x74 + bank);
+		assert(mapper.lower == rom + sdx_size + 8192 * bank);
+		assert(mapper.upper == mapper.lower + 4096);
+	}
+	sdx_oss_cctl(&mapper, 0x0b);
+	assert(mapper.lower == NULL && mapper.upper == NULL);
+	sdx_oss_cctl(&mapper, 0x02);
+	assert(mapper.lower == rom + sdx_size + 16384);
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl(&mapper, 0x00);
+	assert(mapper.lower == NULL && mapper.upper == NULL);
+	sdx_oss_cctl(&mapper, 0xe7);
+	assert(mapper.lower == rom + (sdx_size == 131072 ? 65536 : 0));
+}
+
 int main(void)
 {
 	check_banks(65536);
 	check_banks(131072);
 	check_oss_type_15_handoff();
+	check_williams_32(65536);
+	check_williams_32(131072);
 }

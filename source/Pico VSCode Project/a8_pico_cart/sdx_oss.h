@@ -11,7 +11,8 @@ enum {
 	SDX_128_ROM_SIZE = 128 * 1024,
 	OSS_ROM_SIZE = 16 * 1024,
 	OSS_PAGE_SIZE = 4 * 1024,
-	SDX_OSS_RAM_SIZE = SDX_128_ROM_SIZE + OSS_ROM_SIZE + 3 * OSS_PAGE_SIZE,
+	WILLIAMS_32_ROM_SIZE = 32 * 1024,
+	SDX_OSS_RAM_SIZE = SDX_128_ROM_SIZE + WILLIAMS_32_ROM_SIZE,
 	OSS_DISABLED = 0xff
 };
 
@@ -34,6 +35,7 @@ typedef struct {
 	const uint8_t *oss_fixed;
 	SdxOssMode mode;
 	bool sdx_128;
+	bool williams_32;
 	uint8_t oss_pages[16];
 } SdxOss;
 
@@ -63,6 +65,15 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	/* CCTL reaches OSS in all modes. The enable/address bits are latched
 	 * on every access, so only the current access affects the visible OSS page. */
 	if (mapper->mode == OSS_VISIBLE) {
+		if (mapper->williams_32) {
+			if (!(address & 8)) {
+				mapper->lower = mapper->oss + 8192 * (address & 3);
+				mapper->upper = mapper->lower + OSS_PAGE_SIZE;
+				return;
+			}
+			mapper->lower = mapper->upper = NULL;
+			return;
+		}
 		uint8_t page = mapper->oss_pages[address & 15];
 		if (page != OSS_DISABLED) {
 			mapper->lower = mapper->oss + OSS_PAGE_SIZE * page;

@@ -41,7 +41,8 @@ the cartridge in the Atari make sure the "S..A" side of the cartridge edge (NOT 
 ## SpartaDOS X with a piggyback cartridge
 
 To use a 64 KiB (CAR type 11) or 128 KiB (CAR type 43) SpartaDOS X cartridge
-with a 16 KiB OSS cartridge (CAR type 3, 15 or 45), copy both `.CAR` files into
+with a 16 KiB OSS cartridge (CAR type 3, 15 or 45) or a 32 KiB Williams
+cartridge (CAR type 22), copy both `.CAR` files into
 the same directory on the A8PicoCart. Use ASCII 8.3 filenames (FAT short names
 such as `MAC65~1.CAR` also work). Both CAR headers must have valid checksums.
 For SpartaDOS X 4.51, wrap `SDX451_sdx128.rom` as a type 43 CAR file
@@ -58,7 +59,7 @@ MAC65.CAR
 Select `SDXMAC.SDX` in the A8PicoCart menu. At the SpartaDOS X prompt, type `CAR`
 to enter MAC/65; type `DOS` at the MAC/65 prompt to return. Use an external SIO
 drive for disk access: the A8PicoCart's built-in ATR mode is a separate launch
-mode. The `.CAR` files can still be selected individually from the menu.
+mode. The SDX and OSS `.CAR` files can also be selected individually from the menu.
 
 ## Purple Pico clones
 
