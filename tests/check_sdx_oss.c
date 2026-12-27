@@ -70,6 +70,36 @@ static void check_williams_32(size_t sdx_size)
 	assert(mapper.lower == rom + (sdx_size == 131072 ? 65536 : 0));
 }
 
+static void check_standard_8k(size_t sdx_size)
+{
+	uint8_t *secondary = rom + sdx_size;
+	secondary[0x0000] = 0x11;
+	secondary[0x0fff] = 0x22;
+	secondary[0x1000] = 0x33;
+	secondary[0x1fff] = 0x44;
+	secondary[0x4000] = 0xa5;
+	SdxOss mapper;
+	sdx_oss_init(&mapper, rom, sdx_size, 1);
+	assert(mapper.lower == rom && mapper.upper == rom + 0x1000);
+	assert(secondary[0x4000] == 0xa5);  /* No OSS scratch writes. */
+
+	sdx_oss_cctl(&mapper, sdx_size == 131072 ? 0xf8 : 0xe8);
+	assert(mapper.mode == OSS_VISIBLE);
+	assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	assert(mapper.lower[0] == 0x11 && mapper.lower[0xfff] == 0x22);
+	assert(mapper.upper[0] == 0x33 && mapper.upper[0xfff] == 0x44);
+	for (unsigned address = 0; address < 16; ++address) {
+		sdx_oss_cctl(&mapper, 0xd0 + address);
+		assert(mapper.lower == secondary && mapper.upper == secondary + 0x1000);
+	}
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl(&mapper, 0x00);
+	assert(mapper.mode == BOTH_HIDDEN && mapper.lower == NULL && mapper.upper == NULL);
+	sdx_oss_cctl(&mapper, 0xe7);
+	assert(mapper.mode == SDX_VISIBLE);
+	assert(mapper.lower == rom + (sdx_size == 131072 ? 65536 : 0));
+}
+
 int main(void)
 {
 	check_banks(65536);
@@ -77,4 +107,6 @@ int main(void)
 	check_oss_type_15_handoff();
 	check_williams_32(65536);
 	check_williams_32(131072);
+	check_standard_8k(65536);
+	check_standard_8k(131072);
 }

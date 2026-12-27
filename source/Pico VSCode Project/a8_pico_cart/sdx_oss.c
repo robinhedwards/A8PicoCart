@@ -71,13 +71,18 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t oss_ty
 		.oss = oss,
 		.lower = rom,
 		.upper = rom + OSS_PAGE_SIZE,
-		.oss_fixed = oss + (oss_type == 15 ? 0 : 3 * OSS_PAGE_SIZE),
 		.mode = SDX_VISIBLE,
 		.sdx_128 = sdx_size == SDX_128_ROM_SIZE,
 		.williams_32 = oss_type == 22
 	};
+	/* Atari800 MapActiveCart: type 1 is a fixed ROM at $A000-$BFFF. */
+	if (oss_type == 1) {
+		mapper->standard_s5 = oss;
+		return;
+	}
 	if (mapper->williams_32)
 		return;
+	mapper->oss_fixed = oss + (oss_type == 15 ? 0 : 3 * OSS_PAGE_SIZE);
 	if (oss_type == 15) {
 		const uint8_t pages[] = { 1, 3, OSS_DISABLED, 2 };
 		for (unsigned address = 0; address < 16; ++address)

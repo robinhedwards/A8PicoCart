@@ -11,6 +11,7 @@ enum {
 	SDX_128_ROM_SIZE = 128 * 1024,
 	OSS_ROM_SIZE = 16 * 1024,
 	OSS_PAGE_SIZE = 4 * 1024,
+	STANDARD_8_ROM_SIZE = 8 * 1024,
 	WILLIAMS_32_ROM_SIZE = 32 * 1024,
 	SDX_OSS_RAM_SIZE = SDX_128_ROM_SIZE + WILLIAMS_32_ROM_SIZE,
 	OSS_DISABLED = 0xff
@@ -33,6 +34,7 @@ typedef struct {
 	const uint8_t *lower;
 	const uint8_t *upper;
 	const uint8_t *oss_fixed;
+	const uint8_t *standard_s5;
 	SdxOssMode mode;
 	bool sdx_128;
 	bool williams_32;
@@ -62,9 +64,14 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	if (mapper->mode == SDX_VISIBLE)
 		return;
 
-	/* CCTL reaches OSS in all modes. The enable/address bits are latched
-	 * on every access, so only the current access affects the visible OSS page. */
 	if (mapper->mode == OSS_VISIBLE) {
+		if (mapper->standard_s5) {
+			mapper->lower = mapper->standard_s5;
+			mapper->upper = mapper->lower + OSS_PAGE_SIZE;
+			return;
+		}
+		/* The banked secondaries decode the current CCTL access, including
+		 * the access that hands off from SDX. */
 		if (mapper->williams_32) {
 			if (!(address & 8)) {
 				mapper->lower = mapper->oss + 8192 * (address & 3);

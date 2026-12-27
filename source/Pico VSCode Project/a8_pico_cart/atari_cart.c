@@ -394,7 +394,7 @@ int write_atr_sector(uint16_t sector, uint8_t page, uint8_t *buf) {
 static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool primary)
 {
 	if (f_open(file, path, FA_READ) != FR_OK) {
-		strcpy(errorBuf, primary ? "Can't open SDX CAR" : "Can't open OSS CAR");
+		strcpy(errorBuf, primary ? "Can't open SDX CAR" : "Can't open piggyback CAR");
 		return 0;
 	}
 
@@ -410,6 +410,8 @@ static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool pr
 				size = SDX_64_ROM_SIZE;
 			else if (candidate == 43)
 				size = SDX_128_ROM_SIZE;
+		} else if (candidate == 1) {
+			size = STANDARD_8_ROM_SIZE;
 		} else if (candidate == 3 || candidate == 15 || candidate == 45) {
 			size = OSS_ROM_SIZE;
 		} else if (candidate == 22) {
@@ -422,7 +424,7 @@ static uint32_t load_pair_car(FIL *file, const char *path, uint8_t *rom, bool pr
 	}
 	f_close(file);
 	if (!type)
-		strcpy(errorBuf, primary ? "Bad SDX CAR (type 11/43)" : "Bad piggyback CAR (3/15/22/45)");
+		strcpy(errorBuf, primary ? "Bad SDX CAR (type 11/43)" : "Bad or unsupported piggyback CAR");
 	return type;
 }
 
@@ -454,11 +456,11 @@ static int load_sdx_profile(FIL *file, const char *filename)
 		return CART_TYPE_NONE;
 	size_t sdx_size = sdx_type == 43 ? SDX_128_ROM_SIZE : SDX_64_ROM_SIZE;
 	strcpy(path + prefix, profile.secondary);
-	uint32_t oss_type = load_pair_car(file, path, cart_ram + sdx_size, false);
-	if (!oss_type)
+	uint32_t secondary_type = load_pair_car(file, path, cart_ram + sdx_size, false);
+	if (!secondary_type)
 		return CART_TYPE_NONE;
 
-	sdx_oss_init(&sdx_oss_pair, cart_ram, sdx_size, oss_type);
+	sdx_oss_init(&sdx_oss_pair, cart_ram, sdx_size, secondary_type);
 	return CART_TYPE_SDX_OSS_PAIR;
 }
 
