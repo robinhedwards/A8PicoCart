@@ -311,6 +311,8 @@ int main(void)
 	check_bounty_bob();
 	check_megacart(65536, 26, 0);
 	check_megacart(131072, 26, 0);
+	check_megacart(65536, 27, 0x4000);
+	check_megacart(131072, 27, 0x4000);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
