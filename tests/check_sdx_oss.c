@@ -109,6 +109,31 @@ static void check_bounty_bob(void)
 	assert(sdx_oss_bounty_bob_s4(&mapper, 0x1123) == secondary + 0x5123);
 }
 
+static void check_megacart(size_t sdx_size, uint32_t type, size_t last_bank)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + sdx_size;
+	sdx_oss_init(&mapper, rom, sdx_size, type);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == secondary && mapper.lower == secondary + 0x2000);
+	sdx_oss_cctl_latch_data(&mapper, 0xff);
+	sdx_oss_cctl(&mapper, 0x00);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0x02); /* Reads cannot reenable the ROM. */
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xec);
+	sdx_oss_cctl_latch_data(&mapper, 0x7f);
+	sdx_oss_cctl(&mapper, 0x03);
+	assert(!mapper.s4 && !mapper.lower && !mapper.upper);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == secondary + last_bank);
+	assert(mapper.lower == secondary + last_bank + 0x2000);
+	assert(mapper.upper == secondary + last_bank + 0x3000);
+	sdx_oss_cctl_latch_data(&mapper, 0x00);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.s4 == secondary && mapper.lower == secondary + 0x2000);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -284,6 +309,8 @@ int main(void)
 	check_xegs(131072, 12, 0x6000);
 	check_xegs(65536, 13, 0xe000);
 	check_bounty_bob();
+	check_megacart(65536, 26, 0);
+	check_megacart(131072, 26, 0);
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);

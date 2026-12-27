@@ -82,6 +82,7 @@ SdxSecondaryStatus sdx_oss_check_secondary(uint32_t type, size_t sdx_size, size_
 	case 22: *size = WILLIAMS_32_ROM_SIZE; break;
 	case 12: *size = 32 * 1024; break;
 	case 18: *size = 40 * 1024; break;
+	case 26: *size = 16 * 1024; break;
 	/* Known CAR types that cannot fit alongside either primary. */
 	case 14: case 17: case 29: case 35: case 41: case 43: case 51: case 54:
 		*size = 128 * 1024;
@@ -124,6 +125,9 @@ void sdx_oss_init(SdxOss *mapper, uint8_t *rom, size_t sdx_size, uint32_t second
 		return;
 	}
 	switch (secondary_type) {
+	case 26: /* Atari800 PutByte / set_bank_80BF: bit 7 disables both windows. */
+		mapper->data_bank_mask = 0x80;
+		return;
 	case 18: /* Atari800 MapActiveCart: two independent 4 KiB S4 banks. */
 		mapper->bounty_bob = true;
 		mapper->standard_s4 = oss;

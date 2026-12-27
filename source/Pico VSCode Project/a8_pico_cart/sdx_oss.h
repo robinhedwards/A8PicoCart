@@ -103,10 +103,15 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 	if (mapper->mode == SDX_VISIBLE)
 		return;
 
-	if (mapper->mode == OSS_VISIBLE) {
+	if (mapper->mode == OSS_VISIBLE && !(mapper->data_bank_mask && (mapper->secondary_state & 0x80))) {
 		if (mapper->data_bank_mask) {
-			mapper->s4 = mapper->oss + 8192 * mapper->secondary_state;
-			mapper->lower = mapper->standard_s5;
+			if (mapper->standard_s5) {
+				mapper->s4 = mapper->oss + 8192 * mapper->secondary_state;
+				mapper->lower = mapper->standard_s5;
+			} else {
+				mapper->s4 = mapper->oss + 16384 * mapper->secondary_state;
+				mapper->lower = mapper->s4 + 8192;
+			}
 			mapper->upper = mapper->lower + OSS_PAGE_SIZE;
 			return;
 		}
@@ -134,7 +139,7 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl(SdxOss *mapper, u
 			return;
 		}
 	}
-	mapper->lower = mapper->upper = NULL;
+	mapper->s4 = mapper->lower = mapper->upper = NULL;
 }
 
 #endif
