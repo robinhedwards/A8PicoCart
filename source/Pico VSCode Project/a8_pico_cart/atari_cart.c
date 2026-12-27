@@ -1319,9 +1319,14 @@ static void __no_inline_not_in_flash_func(emulate_sdx_oss)(void)
 			const uint8_t *page = pins & 0x1000 ? upper : lower;
 			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)page[pins & 0xfff] << 13);
 			SET_DATA_MODE_OUT;
-		} else if (s4 && (pins & (S4_GPIO_MASK | RW_GPIO_MASK)) == RW_GPIO_MASK) {
-			gpio_put_masked(DATA_GPIO_MASK, (uint32_t)s4[pins & ADDR_GPIO_MASK] << 13);
-			SET_DATA_MODE_OUT;
+		} else if (s4 && !(pins & S4_GPIO_MASK)) {
+			unsigned offset = pins & ADDR_GPIO_MASK;
+			const uint8_t *byte = sdx_oss_pair.bounty_bob
+				? sdx_oss_bounty_bob_s4(&sdx_oss_pair, offset) : s4 + offset;
+			if (pins & RW_GPIO_MASK) {
+				gpio_put_masked(DATA_GPIO_MASK, (uint32_t)*byte << 13);
+				SET_DATA_MODE_OUT;
+			}
 		}
 		while (gpio_get_all() & PHI2_GPIO_MASK) ;
 		SET_DATA_MODE_IN;

@@ -38,7 +38,7 @@ typedef enum { SDX_VISIBLE, OSS_VISIBLE, BOTH_HIDDEN } SdxOssMode;
 typedef struct {
 	const uint8_t *rom;
 	const uint8_t *oss;
-	const uint8_t *s4;    /* Full $8000-$9FFF window, when enabled. */
+	const uint8_t *s4;    /* $8000-$9FFF; Bounty Bob resolves each half separately. */
 	const uint8_t *lower;
 	const uint8_t *upper;
 	const uint8_t *oss_fixed;
@@ -46,6 +46,7 @@ typedef struct {
 	const uint8_t *standard_s5;
 	SdxOssMode mode;
 	bool sdx_128;
+	bool bounty_bob;
 	uint8_t address_bank_mask;
 	uint8_t address_bank_range;
 	uint8_t address_bank_xor;
@@ -62,6 +63,20 @@ static inline __attribute__((always_inline)) void sdx_oss_cctl_latch_data(SdxOss
 {
 	if (mapper->data_bank_mask)
 		mapper->secondary_state = data & mapper->data_bank_mask;
+}
+
+/* Called for an enabled Bounty Bob S4 cycle, read or write. */
+static inline __attribute__((always_inline)) const uint8_t *sdx_oss_bounty_bob_s4(SdxOss *mapper, uint16_t offset)
+{
+	unsigned half = offset >> 12;
+	unsigned address = offset & 0xfff;
+	unsigned shift = half * 2;
+	unsigned bank = (mapper->secondary_state >> shift) & 3;
+	if (address >= 0xff6 && address <= 0xff9) {
+		bank = address - 0xff6;
+		mapper->secondary_state = (mapper->secondary_state & ~(3u << shift)) | (bank << shift);
+	}
+	return mapper->oss + OSS_PAGE_SIZE * (half * 4 + bank) + address;
 }
 
 /* Called by the SRAM-resident bus loop. Keep the decoder inlined there. */

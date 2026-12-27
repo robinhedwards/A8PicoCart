@@ -48,7 +48,7 @@ a 16 KiB OSS cartridge (CAR type 3, 15 or 45), or a 32 KiB Williams cartridge
 with 64 KiB SDX. The combined buffer is 160 KiB, so 128 KiB piggyback images
 do not fit either primary.
 XEGS 32 KiB (type 12) works with either primary; XEGS 64 KiB (type 13) requires
-64 KiB SDX.
+64 KiB SDX, as does Bounty Bob 40 KiB (type 18).
 Two 64 KiB SDX images (type 11) fit, but both decode `$D5Ex`, so the handoff
 also disables the secondary ROM; it cannot be booted this way.
 Use ASCII 8.3 filenames (FAT short names such as `MAC65~1.CAR` also work).

@@ -88,6 +88,27 @@ static void check_xegs(size_t sdx_size, uint32_t type, size_t last_bank)
 	assert(mapper.s4 == secondary + last_bank && mapper.lower == mapper.s4);
 }
 
+static void check_bounty_bob(void)
+{
+	SdxOss mapper;
+	const uint8_t *secondary = rom + 65536;
+	sdx_oss_init(&mapper, rom, 65536, 18);
+	assert(!mapper.s4);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(mapper.lower == secondary + 0x8000 && mapper.upper == secondary + 0x9000);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x123) == secondary + 0x123);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x1123) == secondary + 0x4123);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x0ff9) == secondary + 0x3ff9);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x1ff7) == secondary + 0x5ff7);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x0ffa) == secondary + 0x3ffa);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x00f6) == secondary + 0x30f6);
+	sdx_oss_cctl(&mapper, 0xe7);
+	assert(!mapper.s4 && mapper.lower == rom);
+	sdx_oss_cctl(&mapper, 0xe8);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x123) == secondary + 0x3123);
+	assert(sdx_oss_bounty_bob_s4(&mapper, 0x1123) == secondary + 0x5123);
+}
+
 static void check_banks(size_t sdx_size)
 {
 	SdxOss mapper;
@@ -262,6 +283,7 @@ int main(void)
 	check_xegs(65536, 12, 0x6000);
 	check_xegs(131072, 12, 0x6000);
 	check_xegs(65536, 13, 0xe000);
+	check_bounty_bob();
 	assert(sdx_oss_standard_rom_size(257) == 0);
 	check_banks(65536);
 	check_banks(131072);
